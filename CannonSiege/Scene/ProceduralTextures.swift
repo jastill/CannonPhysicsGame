@@ -9,6 +9,7 @@ final class ProceduralTextures {
     private var materialCache: [BlockMaterial: UIImage] = [:]
     private var groundImage: UIImage?
     private var skyImage: UIImage?
+    private var smokePuffImage: UIImage?
 
     private init() {}
 
@@ -78,6 +79,34 @@ final class ProceduralTextures {
             }
         }
         skyImage = image
+        return image
+    }
+
+    /// Soft radial alpha-feathered circular puff for wispy smoke and masonry dust.
+    func smokePuffTexture() -> UIImage {
+        if let cached = smokePuffImage { return cached }
+        let size = CGSize(width: 64, height: 64)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { ctx in
+            let colors = [
+                UIColor(white: 1.0, alpha: 0.85).cgColor,
+                UIColor(white: 0.96, alpha: 0.42).cgColor,
+                UIColor(white: 0.90, alpha: 0.0).cgColor
+            ] as CFArray
+            let space = CGColorSpaceCreateDeviceRGB()
+            let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
+            if let gradient = CGGradient(colorsSpace: space, colors: colors, locations: [0.0, 0.45, 1.0]) {
+                ctx.cgContext.drawRadialGradient(
+                    gradient,
+                    startCenter: center,
+                    startRadius: 0,
+                    endCenter: center,
+                    endRadius: size.width * 0.5,
+                    options: []
+                )
+            }
+        }
+        smokePuffImage = image
         return image
     }
 

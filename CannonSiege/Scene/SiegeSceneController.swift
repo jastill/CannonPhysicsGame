@@ -784,16 +784,17 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
         let dustNode = SCNNode()
         dustNode.position = point
         let particles = SCNParticleSystem()
-        particles.birthRate = 180
-        particles.emissionDuration = 0.12
+        particles.particleImage = ProceduralTextures.shared.smokePuffTexture()
+        particles.birthRate = 120
+        particles.emissionDuration = 0.10
         particles.loops = false
-        particles.particleLifeSpan = 0.9
-        particles.particleLifeSpanVariation = 0.3
-        particles.particleSize = 0.32
-        particles.particleVelocity = 4.8
-        particles.particleVelocityVariation = 2.4
+        particles.particleLifeSpan = 0.65
+        particles.particleLifeSpanVariation = 0.25
+        particles.particleSize = 0.24
+        particles.particleVelocity = 4.2
+        particles.particleVelocityVariation = 2.0
         particles.spreadingAngle = 140
-        particles.particleColor = UIColor(red: 0.78, green: 0.74, blue: 0.66, alpha: 0.75)
+        particles.particleColor = UIColor(red: 0.80, green: 0.76, blue: 0.68, alpha: 0.48)
         particles.isLightingEnabled = false
         dustNode.addParticleSystem(particles)
         scene.rootNode.addChildNode(dustNode)
