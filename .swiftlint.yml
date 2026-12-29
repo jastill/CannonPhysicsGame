@@ -1,0 +1,27 @@
+included:
+  - CannonSiege
+  - CannonSiegeTests
+
+excluded:
+  - DerivedData
+  - DerivedDataDevice
+  - DerivedDataRelease
+  - CannonSiege.xcodeproj
+
+disabled_rules:
+  - line_length
+  - identifier_name
+  - type_body_length
+  - file_length
+  - function_body_length
+  - cyclomatic_complexity
+  - large_tuple
+  - trailing_comma
+  - multiple_closures_with_trailing_closure
+  - force_unwrapping
+
+opt_in_rules:
+  - empty_count
+  - redundant_nil_coalescing
+
+reporter: "github-actions-logging"

@@ -1,0 +1,108 @@
+name: Release Build
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release version label (e.g. v1.0.0)"
+        required: false
+        default: "v0.0.0-manual"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build Release Artifacts
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: version
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ inputs.release_version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run unit tests before release
+        run: |
+          SIM_UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = [
+              (rt, d["name"], d["udid"])
+              for rt, devs in data.get("devices", {}).items() if "iOS" in rt
+              for d in devs if d.get("isAvailable") and "iPhone" in d.get("name", "")
+          ]
+          if not candidates:
+              sys.exit("No iPhone Simulator available")
+          candidates.sort(key=lambda x: (x[0], "Pro" in x[1], x[1]))
+          print(candidates[-1][2])
+          PY
+          )
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcodebuild test \
+            -project CannonSiege.xcodeproj \
+            -scheme CannonSiege \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Release Simulator App
+        run: |
+          xcodebuild build \
+            -project CannonSiege.xcodeproj \
+            -scheme CannonSiege \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath DerivedDataRelease \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Simulator App bundle
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            DerivedDataRelease/Build/Products/Release-iphonesimulator/CannonSiege.app \
+            "dist/CannonSiege-${{ steps.version.outputs.tag }}-iOS-Simulator.app.zip"
+
+      - name: Verify Release iOS Device Build (unsigned)
+        run: |
+          xcodebuild build \
+            -project CannonSiege.xcodeproj \
+            -scheme CannonSiege \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath DerivedDataDevice \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload release build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CannonSiege-${{ steps.version.outputs.tag }}-Simulator
+          path: dist/*.zip
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*.zip

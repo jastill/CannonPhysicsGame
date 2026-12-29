@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Physics & Stress-Strain Documentation
+    url: https://github.com/jastill/CannonPhysicsGame/blob/main/docs/PHYSICS_MODEL.md
+    about: Review the ballistics, friction, chain tension, and stress/strain equations implemented in CannonSiege.

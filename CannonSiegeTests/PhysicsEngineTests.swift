@@ -1,0 +1,147 @@
+import XCTest
+import simd
+@testable import CannonSiege
+
+final class PhysicsEngineTests: XCTestCase {
+
+    // MARK: - Ballistics Verification
+    func testVacuumRangeMatchesAnalyticalFormula() {
+        // Ideal range from ground y=0 at 45° with v0 = 40 m/s: R = v0² * sin(2θ) / g
+        let v0 = 40.0
+        let expectedRange = (v0 * v0) / PhysicsConstants.gravity
+        let pred = BallisticsCalculator.predictTrajectory(
+            origin: SIMD3<Double>(0, 0.001, 0),
+            pitchDegrees: 45.0,
+            yawDegrees: 0.0,
+            muzzleSpeedMS: v0,
+            projectile: .castIron,
+            windVelocity: .zero,
+            stepDt: 0.01,
+            maxTime: 10.0
+        )
+
+        XCTAssertEqual(pred.vacuumRangeMeters, expectedRange, accuracy: 0.5, "RK4 vacuum range should match analytical R = v0^2 / g")
+        XCTAssertLessThan(pred.estimatedRangeMeters, pred.vacuumRangeMeters, "Aerodynamic drag must reduce horizontal range compared to vacuum")
+    }
+
+    func testHollowBallAffectedMoreByAirDragThanDenseSteel() {
+        let predSteel = BallisticsCalculator.predictTrajectory(
+            origin: SIMD3<Double>(0, 2.0, 0),
+            pitchDegrees: 25.0,
+            yawDegrees: 0.0,
+            muzzleSpeedMS: 45.0,
+            projectile: .denseSteel,
+            windVelocity: .zero
+        )
+        let predHollow = BallisticsCalculator.predictTrajectory(
+            origin: SIMD3<Double>(0, 2.0, 0),
+            pitchDegrees: 25.0,
+            yawDegrees: 0.0,
+            muzzleSpeedMS: 45.0,
+            projectile: .hollowPractice,
+            windVelocity: .zero
+        )
+
+        XCTAssertGreaterThan(predSteel.estimatedRangeMeters, predHollow.estimatedRangeMeters, "Lighter hollow ball should lose more speed to air drag")
+    }
+
+    func testCrosswindDeflectsProjectileLaterally() {
+        let pred = BallisticsCalculator.predictTrajectory(
+            origin: SIMD3<Double>(0, 2.0, 0),
+            pitchDegrees: 20.0,
+            yawDegrees: 0.0,
+            muzzleSpeedMS: 40.0,
+            projectile: .hollowPractice,
+            windVelocity: SIMD3<Double>(10.0, 0.0, 0.0)
+        )
+        let landingX = pred.dragPoints.last?.position.x ?? 0.0
+        XCTAssertGreaterThan(landingX, 0.5, "Positive +X crosswind must deflect projectile toward +X")
+    }
+
+    // MARK: - Structural Stress & Strain Verification
+    func testOverburdenStressIncreasesTowardBaseOfTower() {
+        let engine = StructuralPhysicsEngine()
+        let level = LevelDefinition.allLevels[0] // Stone Watchtower
+        engine.configure(for: level)
+
+        guard let bottomPier = engine.states["LCol_0"],
+              let topPier = engine.states["LCol_2"] else {
+            XCTFail("Expected LCol_0 and LCol_2 in Level 1")
+            return
+        }
+
+        XCTAssertGreaterThan(
+            bottomPier.staticCompressiveStressMPa,
+            topPier.staticCompressiveStressMPa,
+            "Base granite pier must bear higher overburden compressive stress than upper tier"
+        )
+    }
+
+    func testImpactImpulseProducesVonMisesStressAndHookeanStrain() {
+        let engine = StructuralPhysicsEngine()
+        let level = LevelDefinition.allLevels[0]
+        engine.configure(for: level)
+
+        let before = engine.states["MainLintel"]!
+        engine.recordImpact(ImpactEvent(
+            blockID: "MainLintel",
+            impulseSI_Ns: 2200.0,
+            contactNormal: SIMD3<Double>(0, 0, -1),
+            contactAreaM2: 0.055,
+            isProjectileImpact: true
+        ))
+        let after = engine.states["MainLintel"]!
+
+        XCTAssertGreaterThan(after.vonMisesStressMPa, before.vonMisesStressMPa)
+        // Verify Hooke's Law: microstrain = (sigma_MPa / E_GPa) * 1000
+        let expectedMicrostrain = (after.vonMisesStressMPa / after.material.youngsModulusGPa) * 1000.0
+        XCTAssertEqual(after.microstrain, expectedMicrostrain, accuracy: 0.01)
+    }
+
+    func testChainedBlockTensionIncreasesWithPendulumSwingSpeed() {
+        let engine = StructuralPhysicsEngine()
+        let level = LevelDefinition.allLevels[0] // Has HangingWeight on HoistChain
+        engine.configure(for: level)
+
+        let restTension = engine.states["HangingWeight"]?.chainTensionKN ?? 0
+        XCTAssertGreaterThan(restTension, 50.0, "Static cast-iron counterweight should load chain with mg")
+
+        // Simulate swinging at 8 m/s at bottom of arc: T = m(g + v^2 / L)
+        let movingSnaps = level.blocks.map { spec in
+            BlockKinematicSnapshot(
+                blockID: spec.id,
+                position: spec.position,
+                initialPosition: spec.position,
+                linearVelocity: spec.id == "HangingWeight" ? SIMD3<Double>(0, 0, -8.0) : .zero,
+                angularVelocity: .zero,
+                isStatic: spec.isStaticAnchor
+            )
+        }
+        engine.step(snapshots: movingSnaps, dt: 1.0 / 60.0)
+        let swingTension = engine.states["HangingWeight"]?.chainTensionKN ?? 0
+        XCTAssertGreaterThan(swingTension, restTension * 1.5, "Swinging chained block must increase chain tension via centripetal acceleration v^2/L")
+    }
+
+    // MARK: - Architectural Geometry Sanity Check (Zero Overlapping Blocks!)
+    func testAllLevelsHaveZeroInitialBlockInterpenetration() {
+        let epsilon = 0.015 // 1.5 cm tolerance for touching faces
+        for level in LevelDefinition.allLevels {
+            let blocks = level.blocks
+            for i in 0..<blocks.count {
+                for j in (i + 1)..<blocks.count {
+                    let a = blocks[i]
+                    let b = blocks[j]
+                    let overlapX = (a.size.x + b.size.x) * 0.5 - abs(a.position.x - b.position.x)
+                    let overlapY = (a.size.y + b.size.y) * 0.5 - abs(a.position.y - b.position.y)
+                    let overlapZ = (a.size.z + b.size.z) * 0.5 - abs(a.position.z - b.position.z)
+
+                    let interpenetrates = overlapX > epsilon && overlapY > epsilon && overlapZ > epsilon
+                    XCTAssertFalse(
+                        interpenetrates,
+                        "Level '\(level.name)' has overlapping blocks \(a.id) and \(b.id) (overlap: \(overlapX), \(overlapY), \(overlapZ))"
+                    )
+                }
+            }
+        }
+    }
+}

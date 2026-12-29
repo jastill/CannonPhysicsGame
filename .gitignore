@@ -1,0 +1,38 @@
+# macOS & Finder
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode build & user state
+build/
+DerivedData/
+DerivedDataDevice/
+DerivedDataRelease/
+dist/
+*.xcresult
+*.xcresult/
+*.log
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+xcuserdata/
+project.xcworkspace/xcuserdata/
+CannonSiege.xcodeproj/xcuserdata/
+CannonSiege.xcodeproj/project.xcworkspace/xcuserdata/
+
+# SwiftPM / CocoaPods / Carthage
+.build/
+.swiftpm/
+Packages/
+Pods/
+Carthage/Build/
+
+# Temporary files
+*.swp
+*~

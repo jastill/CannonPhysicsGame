@@ -1,0 +1,520 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02B75DCE95519C15897374D4 /* ProjectileTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046D6B56C830F12D17B6ED35 /* ProjectileTelemetry.swift */; };
+		02DF315AF6FC72773934E9DA /* SiegeSceneController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ADE60AD87AB266B48ED535C /* SiegeSceneController.swift */; };
+		0BD8B1155E756851EE7BFEE9 /* CannonRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116375C69C969347C286BA94 /* CannonRig.swift */; };
+		262AA3091AC9EC647E035190 /* MaterialProperties.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BFA23A979B03FFF0D588D66 /* MaterialProperties.swift */; };
+		35842829D89ACB92B994A1D7 /* EducationHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18772021E9F167A3FD0FB3A8 /* EducationHUDView.swift */; };
+		358BA72632D92349E5E0F461 /* BlockInspectorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4400D223447CE80F2AD38A87 /* BlockInspectorCard.swift */; };
+		38D7825A693C937865B84A63 /* LevelDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BC7B7CF181AC242F6A49E56 /* LevelDefinition.swift */; };
+		550F6DBCF3A5114FFB08703F /* CannonSiegeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0B7601A4F5239F9973EE92 /* CannonSiegeApp.swift */; };
+		5D1034A414A6BD10D610F6DE /* ProceduralTextures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C20CF5EF588880C25AB14D8 /* ProceduralTextures.swift */; };
+		651B68350C3E7D490325EF6A /* AimControlOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6C6FA16A8619507A44CFD0 /* AimControlOverlay.swift */; };
+		66850389242CA02FC41E57D8 /* ForceVectorOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8918D812CDCA282B110B8B3A /* ForceVectorOverlay.swift */; };
+		6D357975270558CB703A2B0F /* SceneViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7296EC5023AC80F68681EC /* SceneViewContainer.swift */; };
+		7CFEE5D1E302A1FAF9A59F24 /* StructureBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032EF2639252345F78CA78B9 /* StructureBuilder.swift */; };
+		9127175715AA92C863EA22C1 /* LevelPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCEB4C8880ACAE15A364A7A /* LevelPickerSheet.swift */; };
+		B991D531598A67114B7E5D17 /* BallisticsCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B1F192D61A6979C0796F97 /* BallisticsCalculator.swift */; };
+		C01053B15A0A3F407C971C0E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC60A797EDC4C24B1975914 /* ContentView.swift */; };
+		EAEE028F439BD9CB6557D338 /* StructuralPhysicsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD6CD5138EB628C8D7135AE /* StructuralPhysicsEngine.swift */; };
+		FA9B711F0B172F006748C049 /* StressStrainState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7C42B76D9B6A3D29CE94BC /* StressStrainState.swift */; };
+		FE321E1B1B2321A8A6CA79FF /* PhysicsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F490DA4B4C570CB34CF950CA /* PhysicsEngineTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BCDE21F23357A37E7B6D744D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 58621CD35B26124D04B3953A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 79600A245E0B7D1376BC31E2;
+			remoteInfo = CannonSiege;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		032EF2639252345F78CA78B9 /* StructureBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructureBuilder.swift; sourceTree = "<group>"; };
+		046D6B56C830F12D17B6ED35 /* ProjectileTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectileTelemetry.swift; sourceTree = "<group>"; };
+		0BFA23A979B03FFF0D588D66 /* MaterialProperties.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaterialProperties.swift; sourceTree = "<group>"; };
+		116375C69C969347C286BA94 /* CannonRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CannonRig.swift; sourceTree = "<group>"; };
+		18772021E9F167A3FD0FB3A8 /* EducationHUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EducationHUDView.swift; sourceTree = "<group>"; };
+		1F7C42B76D9B6A3D29CE94BC /* StressStrainState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressStrainState.swift; sourceTree = "<group>"; };
+		3A7296EC5023AC80F68681EC /* SceneViewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneViewContainer.swift; sourceTree = "<group>"; };
+		3BC60A797EDC4C24B1975914 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		4400D223447CE80F2AD38A87 /* BlockInspectorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockInspectorCard.swift; sourceTree = "<group>"; };
+		5A0B7601A4F5239F9973EE92 /* CannonSiegeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CannonSiegeApp.swift; sourceTree = "<group>"; };
+		5B6C6FA16A8619507A44CFD0 /* AimControlOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AimControlOverlay.swift; sourceTree = "<group>"; };
+		6592C4B019190A807D8622F8 /* CannonSiege.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CannonSiege.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7ADE60AD87AB266B48ED535C /* SiegeSceneController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiegeSceneController.swift; sourceTree = "<group>"; };
+		7BC7B7CF181AC242F6A49E56 /* LevelDefinition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelDefinition.swift; sourceTree = "<group>"; };
+		7C20CF5EF588880C25AB14D8 /* ProceduralTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProceduralTextures.swift; sourceTree = "<group>"; };
+		8918D812CDCA282B110B8B3A /* ForceVectorOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceVectorOverlay.swift; sourceTree = "<group>"; };
+		8CCCC51D167051D5CB2FB758 /* CannonSiegeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CannonSiegeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDCEB4C8880ACAE15A364A7A /* LevelPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelPickerSheet.swift; sourceTree = "<group>"; };
+		C7B1F192D61A6979C0796F97 /* BallisticsCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallisticsCalculator.swift; sourceTree = "<group>"; };
+		F490DA4B4C570CB34CF950CA /* PhysicsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicsEngineTests.swift; sourceTree = "<group>"; };
+		FFD6CD5138EB628C8D7135AE /* StructuralPhysicsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructuralPhysicsEngine.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		01EFEF5C49EBF2EB49E6FA53 = {
+			isa = PBXGroup;
+			children = (
+				0652342897C0303880A2E823 /* CannonSiege */,
+				5FAD114DF9D98BE4DDB7173E /* CannonSiegeTests */,
+				FDE34AEDFDCAA93C665057F9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0652342897C0303880A2E823 /* CannonSiege */ = {
+			isa = PBXGroup;
+			children = (
+				1F8A8077FD611C00868ADEBB /* App */,
+				2F8D0A81AFF092C83EFD2B11 /* Models */,
+				BFEE4D9FC741485CCB902DD4 /* Physics */,
+				1437088593A1A65BE5AFC266 /* Scene */,
+				3B394D8AFD3FA1E3D2A3B1D5 /* Views */,
+			);
+			path = CannonSiege;
+			sourceTree = "<group>";
+		};
+		1437088593A1A65BE5AFC266 /* Scene */ = {
+			isa = PBXGroup;
+			children = (
+				116375C69C969347C286BA94 /* CannonRig.swift */,
+				8918D812CDCA282B110B8B3A /* ForceVectorOverlay.swift */,
+				7C20CF5EF588880C25AB14D8 /* ProceduralTextures.swift */,
+				7ADE60AD87AB266B48ED535C /* SiegeSceneController.swift */,
+				032EF2639252345F78CA78B9 /* StructureBuilder.swift */,
+			);
+			path = Scene;
+			sourceTree = "<group>";
+		};
+		1F8A8077FD611C00868ADEBB /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5A0B7601A4F5239F9973EE92 /* CannonSiegeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		2F8D0A81AFF092C83EFD2B11 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				7BC7B7CF181AC242F6A49E56 /* LevelDefinition.swift */,
+				0BFA23A979B03FFF0D588D66 /* MaterialProperties.swift */,
+				046D6B56C830F12D17B6ED35 /* ProjectileTelemetry.swift */,
+				1F7C42B76D9B6A3D29CE94BC /* StressStrainState.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		3B394D8AFD3FA1E3D2A3B1D5 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				5B6C6FA16A8619507A44CFD0 /* AimControlOverlay.swift */,
+				4400D223447CE80F2AD38A87 /* BlockInspectorCard.swift */,
+				3BC60A797EDC4C24B1975914 /* ContentView.swift */,
+				18772021E9F167A3FD0FB3A8 /* EducationHUDView.swift */,
+				BDCEB4C8880ACAE15A364A7A /* LevelPickerSheet.swift */,
+				3A7296EC5023AC80F68681EC /* SceneViewContainer.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		5FAD114DF9D98BE4DDB7173E /* CannonSiegeTests */ = {
+			isa = PBXGroup;
+			children = (
+				F490DA4B4C570CB34CF950CA /* PhysicsEngineTests.swift */,
+			);
+			path = CannonSiegeTests;
+			sourceTree = "<group>";
+		};
+		BFEE4D9FC741485CCB902DD4 /* Physics */ = {
+			isa = PBXGroup;
+			children = (
+				C7B1F192D61A6979C0796F97 /* BallisticsCalculator.swift */,
+				FFD6CD5138EB628C8D7135AE /* StructuralPhysicsEngine.swift */,
+			);
+			path = Physics;
+			sourceTree = "<group>";
+		};
+		FDE34AEDFDCAA93C665057F9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6592C4B019190A807D8622F8 /* CannonSiege.app */,
+				8CCCC51D167051D5CB2FB758 /* CannonSiegeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3C667D5AEF9594D6459C89B0 /* CannonSiegeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 495AD5F36F07938AE4BF1EB0 /* Build configuration list for PBXNativeTarget "CannonSiegeTests" */;
+			buildPhases = (
+				C44DDA73A2D353CC91AB9606 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ECA357B9EE1B75225166EB0F /* PBXTargetDependency */,
+			);
+			name = CannonSiegeTests;
+			packageProductDependencies = (
+			);
+			productName = CannonSiegeTests;
+			productReference = 8CCCC51D167051D5CB2FB758 /* CannonSiegeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		79600A245E0B7D1376BC31E2 /* CannonSiege */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 157BF7A1F3456464845D4324 /* Build configuration list for PBXNativeTarget "CannonSiege" */;
+			buildPhases = (
+				4BD361C4B538F5FC2ABCC955 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CannonSiege;
+			packageProductDependencies = (
+			);
+			productName = CannonSiege;
+			productReference = 6592C4B019190A807D8622F8 /* CannonSiege.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		58621CD35B26124D04B3953A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					79600A245E0B7D1376BC31E2 = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 6E4D9D241F08DA160B7CFF21 /* Build configuration list for PBXProject "CannonSiege" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 01EFEF5C49EBF2EB49E6FA53;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FDE34AEDFDCAA93C665057F9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				79600A245E0B7D1376BC31E2 /* CannonSiege */,
+				3C667D5AEF9594D6459C89B0 /* CannonSiegeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4BD361C4B538F5FC2ABCC955 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				651B68350C3E7D490325EF6A /* AimControlOverlay.swift in Sources */,
+				B991D531598A67114B7E5D17 /* BallisticsCalculator.swift in Sources */,
+				358BA72632D92349E5E0F461 /* BlockInspectorCard.swift in Sources */,
+				0BD8B1155E756851EE7BFEE9 /* CannonRig.swift in Sources */,
+				550F6DBCF3A5114FFB08703F /* CannonSiegeApp.swift in Sources */,
+				C01053B15A0A3F407C971C0E /* ContentView.swift in Sources */,
+				35842829D89ACB92B994A1D7 /* EducationHUDView.swift in Sources */,
+				66850389242CA02FC41E57D8 /* ForceVectorOverlay.swift in Sources */,
+				38D7825A693C937865B84A63 /* LevelDefinition.swift in Sources */,
+				9127175715AA92C863EA22C1 /* LevelPickerSheet.swift in Sources */,
+				262AA3091AC9EC647E035190 /* MaterialProperties.swift in Sources */,
+				5D1034A414A6BD10D610F6DE /* ProceduralTextures.swift in Sources */,
+				02B75DCE95519C15897374D4 /* ProjectileTelemetry.swift in Sources */,
+				6D357975270558CB703A2B0F /* SceneViewContainer.swift in Sources */,
+				02DF315AF6FC72773934E9DA /* SiegeSceneController.swift in Sources */,
+				FA9B711F0B172F006748C049 /* StressStrainState.swift in Sources */,
+				EAEE028F439BD9CB6557D338 /* StructuralPhysicsEngine.swift in Sources */,
+				7CFEE5D1E302A1FAF9A59F24 /* StructureBuilder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C44DDA73A2D353CC91AB9606 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE321E1B1B2321A8A6CA79FF /* PhysicsEngineTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ECA357B9EE1B75225166EB0F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 79600A245E0B7D1376BC31E2 /* CannonSiege */;
+			targetProxy = BCDE21F23357A37E7B6D744D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2E96BF8A5CB252435A3C0704 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.app;
+				PRODUCT_NAME = CannonSiege;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3E247F593E34A3895C5F5699 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CannonSiege.app/CannonSiege";
+			};
+			name = Debug;
+		};
+		5E504A11752DAF1D1A58861E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CannonSiege.app/CannonSiege";
+			};
+			name = Release;
+		};
+		6F23AFEA0A720BE7991AC3A4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9EBE75EFFF6B3222A983DB14 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DF0679711D7C4E7605C41FA8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.app;
+				PRODUCT_NAME = CannonSiege;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		157BF7A1F3456464845D4324 /* Build configuration list for PBXNativeTarget "CannonSiege" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DF0679711D7C4E7605C41FA8 /* Debug */,
+				2E96BF8A5CB252435A3C0704 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		495AD5F36F07938AE4BF1EB0 /* Build configuration list for PBXNativeTarget "CannonSiegeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3E247F593E34A3895C5F5699 /* Debug */,
+				5E504A11752DAF1D1A58861E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6E4D9D241F08DA160B7CFF21 /* Build configuration list for PBXProject "CannonSiege" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6F23AFEA0A720BE7991AC3A4 /* Debug */,
+				9EBE75EFFF6B3222A983DB14 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 58621CD35B26124D04B3953A /* Project object */;
+}
