@@ -23,6 +23,9 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
     // MARK: - Published UI State (updated on MainActor)
     @Published var currentLevel: LevelDefinition = LevelDefinition.allLevels[0]
+    static let minMuzzleSpeedMS: Double = 22.0
+    static let maxMuzzleSpeedMS: Double = 78.0
+
     @Published var pitchDegrees: Double = 14.0
     @Published var yawDegrees: Double = 0.0
     @Published var muzzleSpeedMS: Double = 46.0
@@ -322,8 +325,14 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
     @MainActor
     func setMuzzleSpeed(_ speed: Double) {
-        muzzleSpeedMS = max(22.0, min(75.0, speed))
+        muzzleSpeedMS = max(Self.minMuzzleSpeedMS, min(Self.maxMuzzleSpeedMS, speed))
         syncCannonAndPrediction()
+    }
+
+    var muzzlePowerFraction: Double {
+        let span = Self.maxMuzzleSpeedMS - Self.minMuzzleSpeedMS
+        guard span > 0 else { return 0 }
+        return max(0.0, min(1.0, (muzzleSpeedMS - Self.minMuzzleSpeedMS) / span))
     }
 
     @MainActor
