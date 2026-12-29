@@ -15,11 +15,12 @@ struct PhysicsCategory: OptionSet {
 /// Runtime references to a built castle/fort structure in SceneKit.
 struct BuiltStructure {
     let rootNode: SCNNode
-    let blockNodes: [String: SCNNode]
+    var blockNodes: [String: SCNNode]
     let blockSpecs: [String: BlockSpec]
     let blockBaseMaterials: [String: SCNMaterial]
     let chainLinkNodesByBottomBlock: [String: [SCNNode]]
-    let physicsBehaviors: [SCNPhysicsBehavior]
+    var chainJointsByBlockID: [String: [SCNPhysicsBehavior]]
+    var physicsBehaviors: [SCNPhysicsBehavior]
 }
 
 /// Constructs castle/fort blocks with realistic physics properties and real articulated multi-link chains.
@@ -34,6 +35,7 @@ enum StructureBuilder {
         var blockSpecs: [String: BlockSpec] = [:]
         var blockBaseMaterials: [String: SCNMaterial] = [:]
         var chainLinkNodesByBottomBlock: [String: [SCNNode]] = [:]
+        var chainJointsByBlockID: [String: [SCNPhysicsBehavior]] = [:]
         var behaviors: [SCNPhysicsBehavior] = []
 
         // 1. Build all castle blocks
@@ -216,6 +218,10 @@ enum StructureBuilder {
             )
             physicsWorld.addBehavior(finalJoint)
             behaviors.append(finalJoint)
+            chainJointsByBlockID[chain.bottomBlockID, default: []].append(finalJoint)
+            if let topID = chain.topBlockID, let firstJoint = behaviors.dropLast(createdLinks.count).last {
+                chainJointsByBlockID[topID, default: []].append(firstJoint)
+            }
 
             chainLinkNodesByBottomBlock[chain.bottomBlockID, default: []].append(contentsOf: createdLinks)
         }
@@ -226,6 +232,7 @@ enum StructureBuilder {
             blockSpecs: blockSpecs,
             blockBaseMaterials: blockBaseMaterials,
             chainLinkNodesByBottomBlock: chainLinkNodesByBottomBlock,
+            chainJointsByBlockID: chainJointsByBlockID,
             physicsBehaviors: behaviors
         )
     }

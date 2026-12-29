@@ -7,6 +7,7 @@ final class ProceduralTextures {
     static let shared = ProceduralTextures()
 
     private var materialCache: [BlockMaterial: UIImage] = [:]
+    private var crackedCache: [String: UIImage] = [:]
     private var groundImage: UIImage?
     private var skyImage: UIImage?
     private var smokePuffImage: UIImage?
@@ -19,6 +20,68 @@ final class ProceduralTextures {
         }
         let img = renderMaterialTexture(material)
         materialCache[material] = img
+        return img
+    }
+
+    /// Returns a procedurally cracked version of a material texture (stage 1 = hairline cracks, stage 2 = heavy fractures).
+    func crackedTexture(for material: BlockMaterial, stage: Int) -> UIImage {
+        guard stage > 0 else { return diffuseTexture(for: material) }
+        let clampedStage = min(2, stage)
+        let key = "\(material.rawValue)_\(clampedStage)"
+        if let cached = crackedCache[key] {
+            return cached
+        }
+
+        let base = diffuseTexture(for: material)
+        let size = base.size
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let img = renderer.image { ctx in
+            base.draw(at: .zero)
+            let cg = ctx.cgContext
+
+            // Subtle dark stress bruising around crack center
+            cg.setFillColor(UIColor(white: 0.0, alpha: clampedStage == 2 ? 0.20 : 0.09).cgColor)
+            cg.fill(CGRect(origin: .zero, size: size))
+
+            let primaryLines: [[CGPoint]] = [
+                [CGPoint(x: 128, y: 128), CGPoint(x: 92, y: 98), CGPoint(x: 56, y: 74), CGPoint(x: 18, y: 34)],
+                [CGPoint(x: 128, y: 128), CGPoint(x: 164, y: 102), CGPoint(x: 204, y: 76), CGPoint(x: 242, y: 40)],
+                [CGPoint(x: 128, y: 128), CGPoint(x: 146, y: 170), CGPoint(x: 174, y: 210), CGPoint(x: 208, y: 250)],
+                [CGPoint(x: 128, y: 128), CGPoint(x: 90, y: 162), CGPoint(x: 52, y: 196), CGPoint(x: 20, y: 244)]
+            ]
+            let secondaryLines: [[CGPoint]] = [
+                [CGPoint(x: 92, y: 98), CGPoint(x: 108, y: 52), CGPoint(x: 126, y: 8)],
+                [CGPoint(x: 164, y: 102), CGPoint(x: 210, y: 126), CGPoint(x: 252, y: 148)],
+                [CGPoint(x: 90, y: 162), CGPoint(x: 42, y: 146), CGPoint(x: 6, y: 132)],
+                [CGPoint(x: 146, y: 170), CGPoint(x: 112, y: 216), CGPoint(x: 98, y: 254)]
+            ]
+
+            let drawSet = clampedStage >= 2 ? (primaryLines + secondaryLines) : primaryLines
+            cg.setLineCap(.round)
+            cg.setLineJoin(.round)
+
+            // Crisp dark fissure
+            cg.setStrokeColor(UIColor(white: 0.05, alpha: clampedStage == 2 ? 0.90 : 0.72).cgColor)
+            cg.setLineWidth(clampedStage == 2 ? 4.5 : 2.8)
+            for poly in drawSet {
+                guard let first = poly.first else { continue }
+                cg.move(to: first)
+                for pt in poly.dropFirst() { cg.addLine(to: pt) }
+            }
+            cg.strokePath()
+
+            // Faint edge highlight for 3D crack relief
+            cg.setStrokeColor(UIColor(white: 1.0, alpha: 0.22).cgColor)
+            cg.setLineWidth(1.2)
+            for poly in drawSet {
+                guard let first = poly.first else { continue }
+                cg.move(to: CGPoint(x: first.x + 2, y: first.y + 1))
+                for pt in poly.dropFirst() { cg.addLine(to: CGPoint(x: pt.x + 2, y: pt.y + 1)) }
+            }
+            cg.strokePath()
+        }
+
+        crackedCache[key] = img
         return img
     }
 

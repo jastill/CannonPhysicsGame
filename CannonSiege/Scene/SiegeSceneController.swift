@@ -58,6 +58,9 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
     private var activeProjectiles: [ActiveProjectile] = []
     private var trailNodes: [SCNNode] = []
+    private var shatterShardNodes: [SCNNode] = []
+    private var lastAppliedCrackStage: [String: Int] = [:]
+    private var lastImpactPointByBlock: [String: SIMD3<Double>] = [:]
     private var shotsFiredCount: Int = 0
 
     // Thread-safe synchronization between SceneKit's physics thread and MainActor
@@ -239,8 +242,10 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     // MARK: - Level Management
     @MainActor
     func loadLevel(_ level: LevelDefinition) {
-        // Clear old structure, physics joints, projectiles, and trails
+        // Clear old structure, physics joints, projectiles, shards, and trails
         clearProjectilesAndTrails()
+        clearShatterShards()
+        lastAppliedCrackStage.removeAll()
         if let old = builtStructure {
             for behavior in old.physicsBehaviors {
                 scene.physicsWorld.removeBehavior(behavior)
@@ -259,6 +264,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
         stateLock.lock()
         pendingImpacts.removeAll()
+        lastImpactPointByBlock.removeAll()
         simWindVelocity = level.defaultWindMS
         simSelectedBlockID = nil
         levelLoadTime = CACurrentMediaTime()
@@ -618,6 +624,140 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     }
 
     @MainActor
+    private func clearShatterShards() {
+        for s in shatterShardNodes {
+            s.removeFromParentNode()
+        }
+        shatterShardNodes.removeAll()
+    }
+
+    /// Replaces a fractured block with dynamic rigid-body rubble shards conserving mass and momentum.
+    @MainActor
+    private func shatterBlock(
+        blockID: String,
+        impactPoint: SIMD3<Double>?,
+        parentVelocity: SIMD3<Double>,
+        parentAngularVelocity: SIMD4<Double>
+    ) {
+        guard var built = builtStructure,
+              let blockNode = built.blockNodes.removeValue(forKey: blockID),
+              let spec = built.blockSpecs[blockID] else {
+            return
+        }
+
+        // Capture live transform before removing the intact block
+        let rawPres = blockNode.presentation.position
+        let worldPos = (rawPres.x == 0 && rawPres.y == 0 && rawPres.z == 0) ? blockNode.position : rawPres
+        let worldOrient = blockNode.presentation.simdOrientation
+        let center = SIMD3<Double>(Double(worldPos.x), Double(worldPos.y), Double(worldPos.z))
+
+        // Detach any chain joints connected to the shattered block so chains dangle freely
+        if let joints = built.chainJointsByBlockID.removeValue(forKey: blockID) {
+            for joint in joints {
+                scene.physicsWorld.removeBehavior(joint)
+            }
+        }
+
+        blockNode.removeFromParentNode()
+        builtStructure = built
+        if selectedBlockID == blockID {
+            selectedBlockID = nil
+            selectedBlockState = nil
+            stateLock.lock()
+            simSelectedBlockID = nil
+            stateLock.unlock()
+        }
+
+        // Subdivide into physical debris chunks matching material fracture pattern
+        let (nx, ny, nz) = spec.material.shatterGrid
+        let shardCount = max(1, nx * ny * nz)
+        let shardSize = SIMD3<Double>(
+            spec.size.x / Double(nx),
+            spec.size.y / Double(ny),
+            spec.size.z / Double(nz)
+        )
+        let parentSimMass = max(0.4, spec.massKg * PhysicsConstants.simMassScale)
+        let shardSimMass = max(0.08, parentSimMass / Double(shardCount))
+
+        let shardMat = SCNMaterial()
+        shardMat.lightingModel = .physicallyBased
+        shardMat.diffuse.contents = ProceduralTextures.shared.crackedTexture(for: spec.material, stage: 2)
+        shardMat.roughness.contents = 0.85
+
+        let blastOrigin = impactPoint ?? (center + SIMD3<Double>(0, 0, 0.5))
+
+        for ix in 0..<nx {
+            for iy in 0..<ny {
+                for iz in 0..<nz {
+                    let fracX = (Double(ix) + 0.5) / Double(nx) - 0.5
+                    let fracY = (Double(iy) + 0.5) / Double(ny) - 0.5
+                    let fracZ = (Double(iz) + 0.5) / Double(nz) - 0.5
+                    let localOffset = SIMD3<Float>(
+                        Float(fracX * spec.size.x),
+                        Float(fracY * spec.size.y),
+                        Float(fracZ * spec.size.z)
+                    )
+                    let rotatedOffset = worldOrient.act(localOffset)
+                    let shardPos = center + SIMD3<Double>(Double(rotatedOffset.x), Double(rotatedOffset.y), Double(rotatedOffset.z))
+
+                    // Slightly shrink chunks (90%) so they spawn with clean separation and burst outward naturally
+                    let box = SCNBox(
+                        width: CGFloat(shardSize.x * 0.88),
+                        height: CGFloat(shardSize.y * 0.88),
+                        length: CGFloat(shardSize.z * 0.88),
+                        chamferRadius: 0.03
+                    )
+                    box.materials = [shardMat]
+
+                    let shardNode = SCNNode(geometry: box)
+                    shardNode.name = "debris::\(blockID)"
+                    shardNode.position = SCNVector3(Float(shardPos.x), Float(shardPos.y), Float(shardPos.z))
+                    shardNode.simdOrientation = worldOrient
+                    shardNode.castsShadow = true
+
+                    let body = SCNPhysicsBody(
+                        type: .dynamic,
+                        shape: SCNPhysicsShape(geometry: box, options: nil)
+                    )
+                    body.mass = CGFloat(shardSimMass)
+                    body.friction = CGFloat(spec.material.frictionCoefficient)
+                    body.restitution = CGFloat(min(0.28, spec.material.restitution + 0.08))
+                    body.damping = 0.03
+                    body.angularDamping = 0.06
+                    body.categoryBitMask = PhysicsCategory.block.rawValue
+                    body.collisionBitMask = (PhysicsCategory.ground.rawValue | PhysicsCategory.block.rawValue | PhysicsCategory.projectile.rawValue)
+
+                    // Conserve parent velocity + add radial fracture separation velocity away from impact point
+                    let awayRaw = shardPos - blastOrigin
+                    let awayDir = simd_length(awayRaw) > 0.05 ? simd_normalize(awayRaw) : SIMD3<Double>(fracX, fracY + 0.4, -0.8)
+                    let burstSpeed = 3.2 + 2.6 * spec.material.brittleness
+                    let shardVel = parentVelocity + awayDir * burstSpeed + SIMD3<Double>(0, 1.4, 0)
+                    body.velocity = SCNVector3(Float(shardVel.x), Float(shardVel.y), Float(shardVel.z))
+                    body.angularVelocity = SCNVector4(
+                        Float(parentAngularVelocity.x) + Float(fracY * 6.0),
+                        Float(parentAngularVelocity.y) + Float(fracX * 6.0),
+                        Float(parentAngularVelocity.z) + Float(fracZ * 5.0),
+                        3.8
+                    )
+
+                    shardNode.physicsBody = body
+                    scene.rootNode.addChildNode(shardNode)
+                    shatterShardNodes.append(shardNode)
+                }
+            }
+        }
+
+        // Cap total rubble shards for smooth 60 FPS during massive collapses
+        let maxShards = 72
+        while shatterShardNodes.count > maxShards {
+            shatterShardNodes.removeFirst().removeFromParentNode()
+        }
+
+        wakeAllDynamicBlocks()
+        spawnImpactDust(at: worldPos, heavyShatter: true)
+    }
+
+    @MainActor
     private func applyVisualizationModeToScene() {
         guard let built = builtStructure else { return }
         let mode = visualizationMode
@@ -630,13 +770,13 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
             guard let box = node.geometry else { continue }
             switch mode {
             case .realistic:
-                if let baseMat = built.blockBaseMaterials[id] {
-                    // Subtle darkening when a block has sustained fracture damage
-                    if let st = statesSnapshot[id], st.damageFraction > 0.15 {
-                        baseMat.multiply.contents = UIColor(white: CGFloat(1.0 - st.damageFraction * 0.35), alpha: 1.0)
-                    } else {
-                        baseMat.multiply.contents = UIColor.white
+                if let baseMat = built.blockBaseMaterials[id], let st = statesSnapshot[id] {
+                    let stage = st.crackStage
+                    if lastAppliedCrackStage[id] != stage {
+                        lastAppliedCrackStage[id] = stage
+                        baseMat.diffuse.contents = ProceduralTextures.shared.crackedTexture(for: st.material, stage: stage)
                     }
+                    baseMat.multiply.contents = UIColor.white
                     box.materials = [baseMat]
                 }
             case .stressHeatmap, .strainHeatmap:
@@ -735,6 +875,12 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
         let bIsProj = nameB.hasPrefix("projectile::")
         let isProjHit = aIsProj || bIsProj
 
+        let hitWorld = SIMD3<Double>(
+            Double(contact.contactPoint.x),
+            Double(contact.contactPoint.y),
+            Double(contact.contactPoint.z)
+        )
+
         var newEvents: [ImpactEvent] = []
         if nameA.hasPrefix("block::") {
             let blockID = String(nameA.dropFirst("block::".count))
@@ -762,6 +908,9 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
 
         stateLock.lock()
         pendingImpacts.append(contentsOf: newEvents)
+        for ev in newEvents {
+            lastImpactPointByBlock[ev.blockID] = hitWorld
+        }
 
         if isProjHit {
             let peakForceKN = (impulseSI / 0.010) / 1000.0
@@ -807,21 +956,21 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
     }
 
     @MainActor
-    private func spawnImpactDust(at point: SCNVector3) {
+    private func spawnImpactDust(at point: SCNVector3, heavyShatter: Bool = false) {
         let dustNode = SCNNode()
         dustNode.position = point
         let particles = SCNParticleSystem()
         particles.particleImage = ProceduralTextures.shared.smokePuffTexture()
-        particles.birthRate = 120
-        particles.emissionDuration = 0.10
+        particles.birthRate = heavyShatter ? 220 : 120
+        particles.emissionDuration = heavyShatter ? 0.14 : 0.10
         particles.loops = false
-        particles.particleLifeSpan = 0.65
+        particles.particleLifeSpan = heavyShatter ? 0.85 : 0.65
         particles.particleLifeSpanVariation = 0.25
-        particles.particleSize = 0.24
-        particles.particleVelocity = 4.2
+        particles.particleSize = heavyShatter ? 0.34 : 0.24
+        particles.particleVelocity = heavyShatter ? 5.6 : 4.2
         particles.particleVelocityVariation = 2.0
-        particles.spreadingAngle = 140
-        particles.particleColor = UIColor(red: 0.80, green: 0.76, blue: 0.68, alpha: 0.48)
+        particles.spreadingAngle = 160
+        particles.particleColor = UIColor(red: 0.80, green: 0.76, blue: 0.68, alpha: heavyShatter ? 0.62 : 0.48)
         particles.isLightingEnabled = false
         dustNode.addParticleSystem(particles)
         scene.rootNode.addChildNode(dustNode)
@@ -831,7 +980,7 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
             SCNAction.removeFromParentNode()
         ]))
 
-        let haptic = UIImpactFeedbackGenerator(style: .medium)
+        let haptic = UIImpactFeedbackGenerator(style: heavyShatter ? .heavy : .medium)
         haptic.impactOccurred()
     }
 }
@@ -944,10 +1093,29 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                 structuralEngine.recordImpact(imp)
             }
             structuralEngine.step(snapshots: snapshots, dt: dt)
+            let shatterIDs = structuralEngine.consumePendingShatters()
+            var shatterPayloads: [(String, SIMD3<Double>?, SIMD3<Double>, SIMD4<Double>)] = []
+            for sID in shatterIDs {
+                let impactPt = lastImpactPointByBlock[sID]
+                let snap = snapshots.first(where: { $0.blockID == sID })
+                let vel = snap?.linearVelocity ?? .zero
+                let rawAng = built.blockNodes[sID]?.physicsBody?.angularVelocity ?? SCNVector4Zero
+                let ang = SIMD4<Double>(Double(rawAng.x), Double(rawAng.y), Double(rawAng.z), Double(rawAng.w))
+                shatterPayloads.append((sID, impactPt, vel, ang))
+            }
             let statesCopy = structuralEngine.states
             let summary = structuralEngine.summaryTelemetry(shotsFired: shotsFiredCount)
             let projTelem = latestProjectileTelemetry
             stateLock.unlock()
+
+            if !shatterPayloads.isEmpty {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    for (sID, pt, vel, ang) in shatterPayloads {
+                        self.shatterBlock(blockID: sID, impactPoint: pt, parentVelocity: vel, parentAngularVelocity: ang)
+                    }
+                }
+            }
 
             // 3. Update 3D Force Vector Overlay
             if showVectors || selectedID != nil {
@@ -1039,7 +1207,7 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                 impactAge: latestBallImpactAge
             )
 
-            // 5. Publish telemetry & update heatmap materials on MainActor (~15 Hz)
+            // 5. Publish telemetry & update crack / heatmap materials on MainActor (~15 Hz)
             if time - lastHUDPublishTime >= 0.065 {
                 lastHUDPublishTime = time
                 DispatchQueue.main.async { [weak self] in
@@ -1049,9 +1217,7 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                     if let sel = self.selectedBlockID {
                         self.selectedBlockState = statesCopy[sel]
                     }
-                    if mode != .realistic {
-                        self.applyVisualizationModeToScene()
-                    }
+                    self.applyVisualizationModeToScene()
                 }
             }
         }

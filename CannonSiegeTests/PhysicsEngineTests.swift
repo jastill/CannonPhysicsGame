@@ -147,6 +147,49 @@ final class PhysicsEngineTests: XCTestCase {
         XCTAssertGreaterThan(chainDeltaV, 8.0, "Direct hit must whip chained blocks into a wide pendulum swing")
     }
 
+    func testBrittleBrickShattersFasterThanToughGraniteAndDuctileOak() {
+        let engine = StructuralPhysicsEngine()
+        let level = LevelDefinition.allLevels[0] // Has brick (FrontWallTop_1), granite (LCol_0), oak (MainLintel)
+        engine.configure(for: level)
+
+        // Apply one moderate-heavy direct projectile hit (3,000 N·s) to each material
+        for blockID in ["FrontWallTop_1", "LCol_0", "MainLintel"] {
+            engine.recordImpact(ImpactEvent(
+                blockID: blockID,
+                impulseSI_Ns: 3000.0,
+                contactNormal: SIMD3<Double>(0, 0, -1),
+                contactAreaM2: 0.055,
+                isProjectileImpact: true
+            ))
+        }
+
+        let brickDamage = engine.states["FrontWallTop_1"]!.damageFraction
+        let graniteDamage = engine.states["LCol_0"]!.damageFraction
+        let oakDamage = engine.states["MainLintel"]!.damageFraction
+
+        XCTAssertGreaterThan(brickDamage, graniteDamage, "Brittle brick must accumulate more fracture damage than tough granite")
+        XCTAssertGreaterThan(graniteDamage, oakDamage, "Semi-brittle granite must fracture faster than ductile oak timber")
+
+        // Repeated hits on granite pier should progressively weaken and eventually shatter it
+        var shattered = false
+        for _ in 0..<5 {
+            engine.recordImpact(ImpactEvent(
+                blockID: "LCol_0",
+                impulseSI_Ns: 3600.0,
+                contactNormal: SIMD3<Double>(0, 0, -1),
+                contactAreaM2: 0.055,
+                isProjectileImpact: true
+            ))
+            let newlyShattered = engine.consumePendingShatters()
+            if newlyShattered.contains("LCol_0") {
+                shattered = true
+                break
+            }
+        }
+        XCTAssertTrue(shattered, "Repeated heavy cannonball hits must eventually shatter a granite pier")
+        XCTAssertTrue(engine.states["LCol_0"]!.isShattered)
+    }
+
     // MARK: - Architectural Geometry Sanity Check (Zero Overlapping Blocks!)
     func testAllLevelsHaveZeroInitialBlockInterpenetration() {
         let epsilon = 0.015 // 1.5 cm tolerance for touching faces
