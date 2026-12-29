@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Show Xcode environment
         run: |
@@ -89,7 +89,7 @@ jobs:
 
       - name: Upload test result bundle
         if: always() && hashFiles('TestResults.xcresult/**') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: TestResults-xcresult
           path: TestResults.xcresult
@@ -102,7 +102,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install XcodeGen & SwiftLint
         run: brew install xcodegen swiftlint
