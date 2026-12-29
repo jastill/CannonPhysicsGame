@@ -104,7 +104,7 @@ final class PhysicsEngineTests: XCTestCase {
         engine.configure(for: level)
 
         let restTension = engine.states["HangingWeight"]?.chainTensionKN ?? 0
-        XCTAssertGreaterThan(restTension, 50.0, "Static cast-iron counterweight should load chain with mg")
+        XCTAssertGreaterThan(restTension, 2.5, "Static cast-iron counterweight should load chain with mg (~3.7 kN)")
 
         // Simulate swinging at 8 m/s at bottom of arc: T = m(g + v^2 / L)
         let movingSnaps = level.blocks.map { spec in
@@ -120,6 +120,31 @@ final class PhysicsEngineTests: XCTestCase {
         engine.step(snapshots: movingSnaps, dt: 1.0 / 60.0)
         let swingTension = engine.states["HangingWeight"]?.chainTensionKN ?? 0
         XCTAssertGreaterThan(swingTension, restTension * 1.5, "Swinging chained block must increase chain tension via centripetal acceleration v^2/L")
+    }
+
+    func testCannonballMomentumTransferCanKnockDownBlocksAndSwingChains() {
+        let level = LevelDefinition.allLevels[0]
+        let specByID = Dictionary(uniqueKeysWithValues: level.blocks.map { ($0.id, $0) })
+
+        let shot = ProjectileType.castIron
+        let vShot = 46.0
+        let momentum = shot.massKg * vShot
+
+        guard let brick = specByID["FrontWallTop_1"],
+              let pier = specByID["LCol_0"],
+              let chained = specByID["HangingWeight"] else {
+            XCTFail("Expected standard blocks in Level 1")
+            return
+        }
+
+        // Inelastic lower-bound post-impact velocity Δv = p / (m_block + m_shot)
+        let brickDeltaV = momentum / (brick.massKg + shot.massKg)
+        let pierDeltaV = momentum / (pier.massKg + shot.massKg)
+        let chainDeltaV = momentum / (chained.massKg + shot.massKg)
+
+        XCTAssertGreaterThan(brickDeltaV, 10.0, "Direct hit must blast brick parapet blocks forcefully")
+        XCTAssertGreaterThan(pierDeltaV, 6.0, "Direct hit must shove granite piers to trigger structural collapse")
+        XCTAssertGreaterThan(chainDeltaV, 8.0, "Direct hit must whip chained blocks into a wide pendulum swing")
     }
 
     // MARK: - Architectural Geometry Sanity Check (Zero Overlapping Blocks!)

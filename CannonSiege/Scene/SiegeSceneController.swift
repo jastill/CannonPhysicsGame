@@ -25,7 +25,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     @Published var currentLevel: LevelDefinition = LevelDefinition.allLevels[0]
     @Published var pitchDegrees: Double = 14.0
     @Published var yawDegrees: Double = 0.0
-    @Published var muzzleSpeedMS: Double = 42.0
+    @Published var muzzleSpeedMS: Double = 46.0
     @Published var selectedProjectile: ProjectileType = .castIron
     @Published var visualizationMode: VisualizationMode = .realistic
     @Published var showForceVectors: Bool = false
@@ -322,7 +322,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
     @MainActor
     func setMuzzleSpeed(_ speed: Double) {
-        muzzleSpeedMS = max(20.0, min(68.0, speed))
+        muzzleSpeedMS = max(22.0, min(75.0, speed))
         syncCannonAndPrediction()
     }
 
@@ -645,7 +645,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
         // Update chain link colors in stress/strain modes to show real-time chain tension!
         for (bottomBlockID, links) in built.chainLinkNodesByBottomBlock {
             guard let st = statesSnapshot[bottomBlockID] else { continue }
-            let tensionRatio = min(1.0, st.chainTensionKN / 140.0)
+            let tensionRatio = min(1.0, st.chainTensionKN / 18.0)
             let linkColor: UIColor
             if mode == .realistic {
                 linkColor = UIColor(red: 0.24, green: 0.26, blue: 0.30, alpha: 1.0)
@@ -770,11 +770,29 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
         }
         stateLock.unlock()
 
+        // Wake all stacked dynamic blocks on any cannonball hit so undermined upper courses
+        // immediately react to gravity instead of staying asleep in Bullet.
+        if isProjHit && (nameA.hasPrefix("block::") || nameB.hasPrefix("block::") || nameA.hasPrefix("chain::") || nameB.hasPrefix("chain::")) {
+            wakeAllDynamicBlocks()
+        }
+
         // Spawn masonry dust puff on strong cannonball hits
         if isProjHit && impulseSI > 180.0 {
             let hitPoint = contact.contactPoint
             DispatchQueue.main.async { [weak self] in
                 self?.spawnImpactDust(at: hitPoint)
+            }
+        }
+    }
+
+    private func wakeAllDynamicBlocks() {
+        guard let built = builtStructure else { return }
+        for (id, node) in built.blockNodes {
+            guard let spec = built.blockSpecs[id], !spec.isStaticAnchor,
+                  let body = node.physicsBody else { continue }
+            if body.allowsResting {
+                body.allowsResting = false
+                body.applyForce(SCNVector3(0, -0.01, 0), asImpulse: true)
             }
         }
     }
@@ -930,7 +948,7 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                     let isSelected = (snap.blockID == selectedID)
                     guard showVectors || isSelected else { continue }
 
-                    let forceScale = 1.0 / 90_000.0 // ~90 kN per meter of arrow length
+                    let forceScale = 1.0 / 6_500.0 // ~6.5 kN per meter of arrow length
                     // Gravity arrow (down)
                     if isSelected || st.isChained || st.speedMS > 0.4 {
                         forceOverlay.drawArrow(
@@ -941,7 +959,7 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                         )
                     }
                     // Normal support reaction (up)
-                    if simd_length(st.normalReactionForceN) > 5_000 && (isSelected || st.staticCompressiveStressMPa > 0.08) {
+                    if simd_length(st.normalReactionForceN) > 800 && (isSelected || st.staticCompressiveStressMPa > 0.04) {
                         forceOverlay.drawArrow(
                             origin: snap.position + SIMD3<Double>(0.22, 0, 0),
                             vector: st.normalReactionForceN,
@@ -950,7 +968,7 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                         )
                     }
                     // Kinetic friction arrow (opposes sliding)
-                    if simd_length(st.frictionForceN) > 2_000 {
+                    if simd_length(st.frictionForceN) > 400 {
                         forceOverlay.drawArrow(
                             origin: snap.position - SIMD3<Double>(0, st.dimensions.y * 0.42, 0),
                             vector: st.frictionForceN,
@@ -959,11 +977,11 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
                         )
                     }
                     // Chain tension arrow (up along chain)
-                    if st.isChained && st.chainTensionKN > 1.0 {
+                    if st.isChained && st.chainTensionKN > 0.5 {
                         forceOverlay.drawArrow(
                             origin: snap.position + SIMD3<Double>(0, st.dimensions.y * 0.48, 0),
                             vector: st.chainTensionVectorN,
-                            visualLength: (st.chainTensionKN / 45.0) + 0.65,
+                            visualLength: (st.chainTensionKN / 5.0) + 0.65,
                             kind: .chainTension
                         )
                     }
