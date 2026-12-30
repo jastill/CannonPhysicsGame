@@ -66,10 +66,10 @@ struct SceneViewContainer: UIViewRepresentable {
                         deltaPitch: Float(dy * 0.006)
                     )
                 } else {
-                    // Forward-looking cannon aim: drag right aims right, drag up elevates barrel!
+                    // Direct native touch aiming: swipe up/down elevates/depresses, swipe left/right traverses
                     controller.adjustAim(
-                        deltaPitch: -dy * 0.14,
-                        deltaYaw: dx * 0.16
+                        deltaPitch: -dy * 0.16,
+                        deltaYaw: dx * 0.18
                     )
                 }
             default:

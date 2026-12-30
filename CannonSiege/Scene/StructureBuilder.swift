@@ -69,12 +69,12 @@ enum StructureBuilder {
             let body = SCNPhysicsBody(type: bodyType, shape: shape)
 
             if !spec.isStaticAnchor {
-                body.mass = CGFloat(max(0.5, spec.massKg * PhysicsConstants.simMassScale))
+                body.mass = CGFloat(max(0.4, spec.massKg * PhysicsConstants.simMassScale))
                 body.friction = CGFloat(spec.material.frictionCoefficient)
-                body.rollingFriction = 0.22
+                body.rollingFriction = 0.14
                 body.restitution = CGFloat(spec.material.restitution)
-                body.damping = spec.isChained ? 0.06 : 0.04
-                body.angularDamping = spec.isChained ? 0.12 : 0.10
+                body.damping = spec.isChained ? 0.012 : 0.02
+                body.angularDamping = spec.isChained ? 0.025 : 0.05
                 body.allowsResting = !spec.isChained
             } else {
                 body.friction = CGFloat(spec.material.frictionCoefficient)
@@ -150,8 +150,8 @@ enum StructureBuilder {
                 to: SIMD3<Float>(Float(dir.x), Float(dir.y), Float(dir.z))
             )
 
-            // Keep link mass close to a healthy fraction of suspended block mass for tight, non-stretching Bullet joints
-            let linkSimMass = max(0.35, min(2.5, Double(bottomBody.mass) * 0.12))
+            // Keep link mass proportional to the suspended block for crisp, non-stretching pendulum motion
+            let linkSimMass = max(0.22, min(1.2, Double(bottomBody.mass) * 0.12))
 
             var prevBody = topBody
             var prevAnchorLocal = topAnchorLocal
@@ -172,10 +172,10 @@ enum StructureBuilder {
                 )
                 let linkBody = SCNPhysicsBody(type: .dynamic, shape: linkShape)
                 linkBody.mass = CGFloat(linkSimMass)
-                linkBody.friction = 0.5
-                linkBody.restitution = 0.15
-                linkBody.damping = 0.08
-                linkBody.angularDamping = 0.18
+                linkBody.friction = 0.4
+                linkBody.restitution = 0.18
+                linkBody.damping = 0.015
+                linkBody.angularDamping = 0.03
                 linkBody.allowsResting = false
 
                 // Links collide with projectiles & ground, NOT with neighboring links or castle blocks

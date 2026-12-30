@@ -69,9 +69,9 @@ struct BlockStressState: Sendable {
     let massKg: Double
     let isChained: Bool
 
-    /// Load-bearing horizontal cross-section area A = width * depth (m²)
+    /// True load-bearing horizontal cross-section area A = (width * depth) / scale² (m²)
     var bearingAreaM2: Double {
-        max(0.05, dimensions.x * dimensions.z)
+        max(0.05, (dimensions.x * dimensions.z) / PhysicsConstants.blockAreaScale)
     }
 
     /// Static + resting normal compressive stress σ_static (MPa)

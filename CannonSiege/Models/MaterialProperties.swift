@@ -78,12 +78,12 @@ enum BlockMaterial: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Static/kinetic Coulomb friction coefficient μ
     var frictionCoefficient: Double {
         switch self {
-        case .limestone: return 0.72
-        case .granite: return 0.68
-        case .brick: return 0.75
-        case .oakTimber: return 0.56
-        case .castIron: return 0.45
-        case .reinforcedStone: return 0.70
+        case .limestone: return 0.58
+        case .granite: return 0.54
+        case .brick: return 0.62
+        case .oakTimber: return 0.48
+        case .castIron: return 0.38
+        case .reinforcedStone: return 0.56
         }
     }
 
@@ -167,22 +167,22 @@ enum ProjectileType: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    /// Physical mass in kilograms
+    /// Physical mass in kilograms (heavy medieval bombard / siege mortar round shot)
     var massKg: Double {
         switch self {
-        case .castIron: return 48.0
-        case .heavyGranite: return 75.0
-        case .denseSteel: return 62.0
-        case .hollowPractice: return 14.0
+        case .castIron: return 110.0
+        case .heavyGranite: return 165.0
+        case .denseSteel: return 135.0
+        case .hollowPractice: return 32.0
         }
     }
 
-    /// Physical radius in meters (slightly scaled up visually so it reads cleanly downrange)
+    /// Physical radius in meters
     var radiusMeters: Double {
         switch self {
-        case .castIron: return 0.30
-        case .heavyGranite: return 0.38
-        case .denseSteel: return 0.31
+        case .castIron: return 0.32
+        case .heavyGranite: return 0.40
+        case .denseSteel: return 0.33
         case .hollowPractice: return 0.32
         }
     }
@@ -214,10 +214,10 @@ enum ProjectileType: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var description: String {
         switch self {
-        case .castIron: return "48 kg balanced siege ball. Crisp momentum transfer."
-        case .heavyGranite: return "75 kg boulder shot. Huge impulse & higher air drag."
-        case .denseSteel: return "62 kg dense penetrator. Low drag, peak kinetic energy."
-        case .hollowPractice: return "14 kg light shell. Strongly curved by air drag & wind."
+        case .castIron: return "110 kg siege bombard ball. Blasts masonry & swings chains."
+        case .heavyGranite: return "165 kg heavy mortar boulder. Massive knockdown impulse."
+        case .denseSteel: return "135 kg dense penetrator. Low drag, peak kinetic energy."
+        case .hollowPractice: return "32 kg light shell. Strongly curved by air drag & wind."
         }
     }
 
@@ -240,4 +240,10 @@ enum PhysicsConstants {
     static let airDensity: Double = 1.225        // kg/m³ at sea level
     static let simMassScale: Double = 0.01       // 100 kg -> 1.0 Bullet mass unit
     static let fixedTimeStep: Double = 1.0 / 120.0
+    /// Architectural display magnification so individual ashlar blocks are readable on a phone screen.
+    /// Real block volume scales by 1 / scale³ and bearing area by 1 / scale² so masses match authentic
+    /// 200–550 kg medieval masonry stones rather than multi-ton monoliths.
+    static let blockArchitecturalScale: Double = 2.8
+    static let blockVolumeScale: Double = blockArchitecturalScale * blockArchitecturalScale * blockArchitecturalScale
+    static let blockAreaScale: Double = blockArchitecturalScale * blockArchitecturalScale
 }

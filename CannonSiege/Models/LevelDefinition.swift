@@ -37,7 +37,7 @@ struct BlockSpec: Identifiable, Sendable {
         self.isChained = isChained
     }
 
-    var volumeM3: Double { size.x * size.y * size.z }
+    var volumeM3: Double { (size.x * size.y * size.z) / PhysicsConstants.blockVolumeScale }
     var massKg: Double { volumeM3 * material.densityKgPerM3 }
 }
 
@@ -155,12 +155,21 @@ private extension LevelDefinition {
             ))
         }
 
-        // Fixed crane jib extending off the right side holding a swinging chained stone counterweight!
+        // Timber crane mast & jib off the right side holding a swinging chained cast-iron counterweight
+        blocks.append(BlockSpec(
+            id: "CraneMast",
+            label: "Hoist Timber Mast",
+            material: .oakTimber,
+            position: SIMD3<Double>(4.1, 4.25, z),
+            size: SIMD3<Double>(0.75, 8.5, 0.75),
+            isStaticAnchor: true
+        ))
+
         blocks.append(BlockSpec(
             id: "CraneArm",
             label: "Watchtower Hoist Beam",
             material: .oakTimber,
-            position: SIMD3<Double>(5.2, 8.8, z),
+            position: SIMD3<Double>(5.5, 8.8, z),
             size: SIMD3<Double>(3.8, 0.55, 0.65),
             isStaticAnchor: true
         ))
@@ -169,29 +178,36 @@ private extension LevelDefinition {
             id: "HangingWeight",
             label: "Chained Counterweight",
             material: .castIron,
-            position: SIMD3<Double>(6.4, 4.2, z),
-            size: SIMD3<Double>(1.3, 1.3, 1.3),
+            position: SIMD3<Double>(6.6, 4.3, z),
+            size: SIMD3<Double>(1.05, 1.05, 1.05),
             isChained: true
         ))
 
         chains.append(ChainSpec(
             id: "HoistChain",
             topBlockID: "CraneArm",
-            topAnchor: SIMD3<Double>(1.2, -0.3, 0.0),
+            topAnchor: SIMD3<Double>(1.1, -0.3, 0.0),
             bottomBlockID: "HangingWeight",
-            bottomAnchorLocal: SIMD3<Double>(0.0, 0.68, 0.0),
+            bottomAnchorLocal: SIMD3<Double>(0.0, 0.55, 0.0),
             linkCount: 7
         ))
 
-        // Courtyard brick wall in front
+        // Courtyard two-tier brick wall in front (knocks apart cleanly into tumbling bricks)
         for i in 0..<3 {
             let x = -2.2 + Double(i) * 2.2
             blocks.append(BlockSpec(
-                id: "FrontWall_\(i)",
-                label: "Outer Brick Parapet",
+                id: "FrontWallBot_\(i)",
+                label: "Outer Brick Base",
                 material: .brick,
-                position: SIMD3<Double>(x, 0.85, z + 3.4),
-                size: SIMD3<Double>(1.9, 1.7, 0.9)
+                position: SIMD3<Double>(x, 0.55, z + 3.4),
+                size: SIMD3<Double>(1.85, 1.1, 0.9)
+            ))
+            blocks.append(BlockSpec(
+                id: "FrontWallTop_\(i)",
+                label: "Outer Brick Coping",
+                material: .brick,
+                position: SIMD3<Double>(x, 1.65, z + 3.4),
+                size: SIMD3<Double>(1.75, 1.1, 0.9)
             ))
         }
 
@@ -323,7 +339,7 @@ private extension LevelDefinition {
         // Three massive hanging pendulum shield blocks suspended from the gantry!
         let pendulumConfigs: [(String, String, Double, Double, BlockMaterial)] = [
             ("PendL", "West Hanging Shield", -3.4, 3.8, .limestone),
-            ("PendC", "Center Iron Ram Block", 0.0, 3.4, .castIron),
+            ("PendC", "Center Reinforced Ram", 0.0, 3.4, .reinforcedStone),
             ("PendR", "East Hanging Shield", 3.4, 3.8, .limestone)
         ]
 
@@ -478,8 +494,8 @@ private extension LevelDefinition {
         // Hanging Chained Gate Shield in the central keep arch!
         blocks.append(BlockSpec(
             id: "FortressBell",
-            label: "Chained Iron Shield",
-            material: .castIron,
+            label: "Chained Gate Shield",
+            material: .reinforcedStone,
             position: SIMD3<Double>(0.0, 4.4, z - 0.5),
             size: SIMD3<Double>(2.0, 2.0, 1.0),
             isChained: true
