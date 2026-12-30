@@ -4,7 +4,7 @@ Ready-to-paste copy and metadata for App Store Connect and TestFlight (mirrors t
 
 - **App Name (≤ 30 chars)**: `CannonSiege: Physics Artillery`
 - **Subtitle (≤ 30 chars)**: `3D Castle Physics & Stress Lab`
-- **Bundle ID**: `com.cannonsiege.app`
+- **Bundle ID**: `mobi.astill.games.cannonsiege`
 - **Primary Category**: `Games` → `Simulation`
 - **Secondary Category**: `Education`
 - **Age Rating**: `4+`

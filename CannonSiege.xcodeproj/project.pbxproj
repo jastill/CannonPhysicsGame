@@ -323,7 +323,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.app;
+				PRODUCT_BUNDLE_IDENTIFIER = mobi.astill.games.cannonsiege;
 				PRODUCT_NAME = CannonSiege;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -342,7 +342,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = mobi.astill.games.cannonsiege.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CannonSiege.app/CannonSiege";
@@ -360,7 +360,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = mobi.astill.games.cannonsiege.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CannonSiege.app/CannonSiege";
@@ -519,7 +519,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.app;
+				PRODUCT_BUNDLE_IDENTIFIER = mobi.astill.games.cannonsiege;
 				PRODUCT_NAME = CannonSiege;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

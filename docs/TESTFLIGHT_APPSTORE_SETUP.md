@@ -16,7 +16,7 @@ Everything in this repository is pre-configured for **TestFlight** beta testing 
 1. Open `CannonSiege.xcodeproj` in Xcode (`xcodegen generate && open CannonSiege.xcodeproj`).
 2. Select the **CannonSiege** target → **Signing & Capabilities**:
    - Select your **Apple Developer Team**.
-   - Ensure **Bundle Identifier** (`com.cannonsiege.app` or your unique reverse-DNS ID) is registered in your account.
+   - Ensure **Bundle Identifier** (`mobi.astill.games.cannonsiege`) is registered in your account.
 3. In App Store Connect (https://appstoreconnect.apple.com), click **Apps → + → New App** with the matching Bundle ID.
 4. In Xcode, select **Any iOS Device (arm64)** as the destination and choose **Product → Archive**.
 5. In the **Organizer** window, click **Distribute App → App Store Connect → Upload**.
@@ -27,7 +27,7 @@ Everything in this repository is pre-configured for **TestFlight** beta testing 
 ## Option B: Automated GitHub Actions Push to TestFlight (`.github/workflows/testflight.yml`)
 
 ### Step 1 — Create Signing Assets in Apple Developer Portal & App Store Connect
-1. **Register Bundle ID**: https://developer.apple.com/account/resources/identifiers/list (`com.cannonsiege.app` or your own ID).
+1. **Register Bundle ID**: https://developer.apple.com/account/resources/identifiers/list (`mobi.astill.games.cannonsiege`).
 2. **Create App Store Connect Record**: https://appstoreconnect.apple.com → **Apps → + → New App**.
 3. **Export Apple Distribution Certificate (`.p12`)**:
    - Create an **Apple Distribution** certificate in Apple Developer Portal, double-click to install in Keychain Access, right-click it → **Export…** as `distribution.p12` with a strong password.

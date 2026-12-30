@@ -17,7 +17,7 @@ on:
       bundle_id:
         description: "App Bundle ID (must match App Store Connect)"
         required: false
-        default: "com.cannonsiege.app"
+        default: "mobi.astill.games.cannonsiege"
       skip_upload:
         description: "Archive & export IPA only (dry-run without uploading to App Store Connect)"
         type: boolean
@@ -64,7 +64,7 @@ jobs:
           BUILD="${{ inputs.build_number }}"
           [[ -z "$BUILD" ]] && BUILD="${{ github.run_number }}"
           BUNDLE_ID="${{ inputs.bundle_id }}"
-          [[ -z "$BUNDLE_ID" ]] && BUNDLE_ID="com.cannonsiege.app"
+          [[ -z "$BUNDLE_ID" ]] && BUNDLE_ID="mobi.astill.games.cannonsiege"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"

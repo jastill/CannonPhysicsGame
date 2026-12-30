@@ -11,7 +11,7 @@ set -euo pipefail
 
 VERSION="${1:-1.0.0}"
 BUILD_NUMBER="${2:-1}"
-BUNDLE_ID="${APP_BUNDLE_ID:-com.cannonsiege.app}"
+BUNDLE_ID="${APP_BUNDLE_ID:-mobi.astill.games.cannonsiege}"
 ARCHIVE_PATH="build/CannonSiege.xcarchive"
 EXPORT_PATH="build/export"
 
