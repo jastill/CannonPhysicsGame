@@ -43,18 +43,35 @@ final class ProceduralTextures {
             cg.setFillColor(UIColor(white: 0.0, alpha: clampedStage == 2 ? 0.20 : 0.09).cgColor)
             cg.fill(CGRect(origin: .zero, size: size))
 
-            let primaryLines: [[CGPoint]] = [
-                [CGPoint(x: 128, y: 128), CGPoint(x: 92, y: 98), CGPoint(x: 56, y: 74), CGPoint(x: 18, y: 34)],
-                [CGPoint(x: 128, y: 128), CGPoint(x: 164, y: 102), CGPoint(x: 204, y: 76), CGPoint(x: 242, y: 40)],
-                [CGPoint(x: 128, y: 128), CGPoint(x: 146, y: 170), CGPoint(x: 174, y: 210), CGPoint(x: 208, y: 250)],
-                [CGPoint(x: 128, y: 128), CGPoint(x: 90, y: 162), CGPoint(x: 52, y: 196), CGPoint(x: 20, y: 244)]
-            ]
-            let secondaryLines: [[CGPoint]] = [
-                [CGPoint(x: 92, y: 98), CGPoint(x: 108, y: 52), CGPoint(x: 126, y: 8)],
-                [CGPoint(x: 164, y: 102), CGPoint(x: 210, y: 126), CGPoint(x: 252, y: 148)],
-                [CGPoint(x: 90, y: 162), CGPoint(x: 42, y: 146), CGPoint(x: 6, y: 132)],
-                [CGPoint(x: 146, y: 170), CGPoint(x: 112, y: 216), CGPoint(x: 98, y: 254)]
-            ]
+            let primaryLines: [[CGPoint]]
+            let secondaryLines: [[CGPoint]]
+
+            if material.failureMode == .snapAndSplinter {
+                // Wood grain longitudinal splits + jagged cross-grain snap fracture across center
+                primaryLines = [
+                    [CGPoint(x: 128, y: 12), CGPoint(x: 120, y: 74), CGPoint(x: 138, y: 128), CGPoint(x: 122, y: 184), CGPoint(x: 132, y: 244)],
+                    [CGPoint(x: 24, y: 84), CGPoint(x: 122, y: 88), CGPoint(x: 226, y: 80)],
+                    [CGPoint(x: 34, y: 172), CGPoint(x: 130, y: 168), CGPoint(x: 232, y: 176)]
+                ]
+                secondaryLines = [
+                    [CGPoint(x: 108, y: 18), CGPoint(x: 118, y: 126), CGPoint(x: 106, y: 238)],
+                    [CGPoint(x: 146, y: 22), CGPoint(x: 138, y: 130), CGPoint(x: 152, y: 236)],
+                    [CGPoint(x: 12, y: 128), CGPoint(x: 128, y: 132), CGPoint(x: 244, y: 124)]
+                ]
+            } else {
+                primaryLines = [
+                    [CGPoint(x: 128, y: 128), CGPoint(x: 92, y: 98), CGPoint(x: 56, y: 74), CGPoint(x: 18, y: 34)],
+                    [CGPoint(x: 128, y: 128), CGPoint(x: 164, y: 102), CGPoint(x: 204, y: 76), CGPoint(x: 242, y: 40)],
+                    [CGPoint(x: 128, y: 128), CGPoint(x: 146, y: 170), CGPoint(x: 174, y: 210), CGPoint(x: 208, y: 250)],
+                    [CGPoint(x: 128, y: 128), CGPoint(x: 90, y: 162), CGPoint(x: 52, y: 196), CGPoint(x: 20, y: 244)]
+                ]
+                secondaryLines = [
+                    [CGPoint(x: 92, y: 98), CGPoint(x: 108, y: 52), CGPoint(x: 126, y: 8)],
+                    [CGPoint(x: 164, y: 102), CGPoint(x: 210, y: 126), CGPoint(x: 252, y: 148)],
+                    [CGPoint(x: 90, y: 162), CGPoint(x: 42, y: 146), CGPoint(x: 6, y: 132)],
+                    [CGPoint(x: 146, y: 170), CGPoint(x: 112, y: 216), CGPoint(x: 98, y: 254)]
+                ]
+            }
 
             let drawSet = clampedStage >= 2 ? (primaryLines + secondaryLines) : primaryLines
             cg.setLineCap(.round)

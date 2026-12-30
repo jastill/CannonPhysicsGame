@@ -131,22 +131,26 @@ final class StructuralPhysicsEngine {
         recomputeDerivedMetrics(&state)
 
         // Cumulative fracture / fatigue damage driven by von Mises stress ratio and material brittleness.
-        // Repeated cannonball hits weaken tough stone/timber progressively, while very brittle bricks
-        // shatter in 1–2 solid impacts. Static bedrock/crane anchors do not shatter.
+        // Brittle masonry shatters rapidly (brick 1–2 hits, limestone 2, granite 3–4), while fibrous oak timber
+        // absorbs impact in bending, splits along the grain, and snaps cleanly in two after ~2–3 direct hits.
         if !staticBlockIDs.contains(event.blockID) && !state.isShattered {
-            let ratio = state.vonMisesStressMPa / max(0.5, state.material.failureStressMPa)
+            let baseRatio = state.vonMisesStressMPa / max(0.5, state.material.failureStressMPa)
+            // Timber beams struck transversely experience bending moment stress higher than pure axial stress
+            let bendingFactor = state.material.failureMode == .snapAndSplinter ? 1.85 : 1.0
+            let ratio = baseRatio * bendingFactor
             if ratio > 0.22 {
-                let brittlenessFactor = 0.28 + 1.35 * state.material.brittleness
+                let brittlenessFactor = 0.36 + 1.25 * state.material.brittleness
                 let impactWeight = event.isProjectileImpact ? 1.0 : 0.35
-                let rawDamage = 0.30 * brittlenessFactor * pow(ratio, 1.45) * impactWeight
+                let rawDamage = 0.34 * brittlenessFactor * pow(ratio, 1.38) * impactWeight
 
-                // Very brittle materials (brick) can shatter outright on an extreme direct hit;
-                // tougher/more ductile materials cap per-hit damage so repeated hits visibly crack them first.
                 let maxPerHit: Double
-                if state.material.brittleness >= 0.80 && ratio >= 2.2 {
+                if state.material.brittleness >= 0.80 && ratio >= 2.1 {
                     maxPerHit = 1.0
+                } else if state.material.failureMode == .snapAndSplinter {
+                    // Oak timber splits and snaps across 2–3 solid hits rather than shattering in one tap
+                    maxPerHit = 0.48
                 } else {
-                    maxPerHit = min(0.88, 0.32 + 0.55 * state.material.brittleness)
+                    maxPerHit = min(0.88, 0.34 + 0.54 * state.material.brittleness)
                 }
 
                 let deltaDamage = min(maxPerHit, rawDamage)

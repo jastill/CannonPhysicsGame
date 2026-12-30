@@ -134,11 +134,44 @@ enum BlockMaterial: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
-    /// Subdivision grid (nx, ny, nz) used when the block shatters into physical debris shards.
+    /// How this material physically fails once cumulative fracture damage reaches 100%.
+    enum FailureMode: String, Codable, Sendable {
+        /// Brittle ceramics/masonry fracture along multi-directional cracks into rubble chunks.
+        case shatter
+        /// Fibrous timber bends, splits along the grain, snaps into 2 broken halves, and sheds splinters.
+        case snapAndSplinter
+        /// Dense forged/cast metal resists shattering and splits cleanly into heavy chunks only under extreme load.
+        case dentAndFracture
+    }
+
+    var failureMode: FailureMode {
+        switch self {
+        case .oakTimber:
+            return .snapAndSplinter
+        case .castIron:
+            return .dentAndFracture
+        case .brick, .limestone, .granite, .reinforcedStone:
+            return .shatter
+        }
+    }
+
+    /// Subdivision grid (nx, ny, nz) used when brittle masonry shatters into debris chunks.
     var shatterGrid: (Int, Int, Int) {
         switch self {
-        case .oakTimber: return (3, 2, 1)
+        case .oakTimber: return (2, 1, 1)
+        case .castIron: return (2, 1, 1)
         default: return (2, 2, 2)
+        }
+    }
+
+    /// Color of chips/dust/splinters ejected on direct cannonball impact.
+    var impactParticleColor: UIColor {
+        switch self {
+        case .brick: return UIColor(red: 0.72, green: 0.34, blue: 0.24, alpha: 0.72)
+        case .oakTimber: return UIColor(red: 0.68, green: 0.46, blue: 0.24, alpha: 0.85)
+        case .castIron: return UIColor(red: 1.0, green: 0.78, blue: 0.32, alpha: 0.92)
+        case .granite, .reinforcedStone: return UIColor(red: 0.64, green: 0.66, blue: 0.68, alpha: 0.68)
+        case .limestone: return UIColor(red: 0.82, green: 0.78, blue: 0.70, alpha: 0.68)
         }
     }
 

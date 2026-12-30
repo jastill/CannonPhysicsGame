@@ -1,0 +1,232 @@
+name: TestFlight & App Store Deploy
+
+on:
+  push:
+    tags:
+      - "testflight/*"
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: "Marketing version (CFBundleShortVersionString, e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+      build_number:
+        description: "Build number (leave blank to use GitHub run number)"
+        required: false
+        default: ""
+      bundle_id:
+        description: "App Bundle ID (must match App Store Connect)"
+        required: false
+        default: "com.cannonsiege.app"
+      skip_upload:
+        description: "Archive & export IPA only (dry-run without uploading to App Store Connect)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: testflight-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-testflight:
+    name: Archive, Sign & Upload to TestFlight / App Store Connect
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    env:
+      KEYCHAIN_PATH: ${{ runner.temp }}/app-signing.keychain-db
+      ASC_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+      EXPORT_PLIST_PATH: ${{ runner.temp }}/ExportOptions.generated.plist
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify required signing & App Store Connect secrets
+        run: |
+          missing=()
+          [[ -z "${{ secrets.APPLE_TEAM_ID }}" ]] && missing+=("APPLE_TEAM_ID")
+          [[ -z "${{ secrets.APPLE_CERTIFICATE_BASE64 }}" ]] && missing+=("APPLE_CERTIFICATE_BASE64")
+          [[ -z "${{ secrets.APPLE_CERTIFICATE_PASSWORD }}" ]] && missing+=("APPLE_CERTIFICATE_PASSWORD")
+          [[ -z "${{ secrets.PROVISIONING_PROFILE_BASE64 }}" ]] && missing+=("PROVISIONING_PROFILE_BASE64")
+          if [[ "${{ inputs.skip_upload }}" != "true" ]]; then
+            [[ -z "${{ secrets.ASC_API_KEY_ID }}" ]] && missing+=("ASC_API_KEY_ID")
+            [[ -z "${{ secrets.ASC_API_ISSUER_ID }}" ]] && missing+=("ASC_API_ISSUER_ID")
+            [[ -z "${{ secrets.ASC_API_KEY_BASE64 }}" ]] && missing+=("ASC_API_KEY_BASE64")
+          fi
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing required GitHub Secrets: ${missing[*]}"
+            echo "See docs/TESTFLIGHT_APPSTORE_SETUP.md for exact setup instructions."
+            exit 1
+          fi
+
+      - name: Resolve version & build number
+        id: meta
+        run: |
+          VERSION="${{ inputs.marketing_version }}"
+          [[ -z "$VERSION" ]] && VERSION="1.0.0"
+          BUILD="${{ inputs.build_number }}"
+          [[ -z "$BUILD" ]] && BUILD="${{ github.run_number }}"
+          BUNDLE_ID="${{ inputs.bundle_id }}"
+          [[ -z "$BUNDLE_ID" ]] && BUNDLE_ID="com.cannonsiege.app"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
+          echo "Deploying $BUNDLE_ID v$VERSION ($BUILD)"
+
+      - name: Install XcodeGen & generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Run physics & architecture unit tests before archiving
+        run: |
+          SIM_UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = [
+              (rt, d["name"], d["udid"])
+              for rt, devs in data.get("devices", {}).items() if "iOS" in rt
+              for d in devs if d.get("isAvailable") and "iPhone" in d.get("name", "")
+          ]
+          if not candidates:
+              sys.exit("No iPhone Simulator available")
+          candidates.sort(key=lambda x: (x[0], "Pro" in x[1], x[1]))
+          print(candidates[-1][2])
+          PY
+          )
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcodebuild test \
+            -project CannonSiege.xcodeproj \
+            -scheme CannonSiege \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -derivedDataPath DerivedDataTest \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Install Apple Distribution certificate & provisioning profile
+        id: signing
+        env:
+          CERT_B64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASS: ${{ secrets.KEYCHAIN_PASSWORD || 'ci-temp-keychain-pass' }}
+        run: |
+          CERT_PATH="${{ runner.temp }}/distribution.p12"
+          PROFILE_PATH="${{ runner.temp }}/appstore.mobileprovision"
+
+          echo -n "$CERT_B64" | base64 --decode > "$CERT_PATH"
+          echo -n "$PROFILE_B64" | base64 --decode > "$PROFILE_PATH"
+
+          # Create temporary keychain and import distribution certificate
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          # Extract profile UUID & Name and install into Xcode profiles directory
+          PROFILE_PLIST="${{ runner.temp }}/profile.plist"
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_PLIST")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_PLIST")
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          echo "profile_uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
+          echo "profile_name=$PROFILE_NAME" >> "$GITHUB_OUTPUT"
+          echo "Installed provisioning profile: $PROFILE_NAME ($PROFILE_UUID)"
+
+      - name: Generate ExportOptions.plist
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_BUNDLE_ID: ${{ steps.meta.outputs.bundle_id }}
+          PROVISIONING_PROFILE_NAME: ${{ steps.signing.outputs.profile_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          with open("ExportOptions.plist", "r") as f:
+              text = f.read()
+          for k in ["APPLE_TEAM_ID", "APP_BUNDLE_ID", "PROVISIONING_PROFILE_NAME"]:
+              text = text.replace("${" + k + "}", os.environ[k])
+          with open(os.environ["EXPORT_PLIST_PATH"], "w") as f:
+              f.write(text)
+          PY
+
+      - name: Archive Release build (iOS)
+        run: |
+          xcodebuild archive \
+            -project CannonSiege.xcodeproj \
+            -scheme CannonSiege \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/CannonSiege.xcarchive \
+            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.meta.outputs.build }}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${{ steps.meta.outputs.bundle_id }}" \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="${{ steps.signing.outputs.profile_name }}"
+
+      - name: Export signed App Store IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/CannonSiege.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist "$EXPORT_PLIST_PATH"
+
+      - name: Validate & Upload IPA to TestFlight / App Store Connect
+        if: inputs.skip_upload != true
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          echo -n "$ASC_API_KEY_BASE64" | base64 --decode > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          IPA_PATH=$(find build/export -name "*.ipa" | head -n 1)
+          echo "Uploading $IPA_PATH to App Store Connect..."
+
+          xcrun altool --validate-app \
+            -f "$IPA_PATH" \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
+
+          xcrun altool --upload-app \
+            -f "$IPA_PATH" \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
+
+      - name: Upload signed IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: CannonSiege-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.build }}-ipa
+          path: build/export/*.ipa
+          retention-days: 14
+
+      - name: Publish deployment summary
+        if: always()
+        run: |
+          {
+            echo "## CannonSiege TestFlight / App Store Connect Deploy"
+            echo ""
+            echo "- **Bundle ID**: \`${{ steps.meta.outputs.bundle_id }}\`"
+            echo "- **Version**: \`${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.build }})\`"
+            echo "- **Upload Skipped (Dry-Run)**: \`${{ inputs.skip_upload }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up temporary signing credentials
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/MobileDevice/Provisioning Profiles" "${{ runner.temp }}/distribution.p12" "${{ runner.temp }}/appstore.mobileprovision"

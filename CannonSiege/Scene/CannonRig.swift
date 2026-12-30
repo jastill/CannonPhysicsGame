@@ -14,11 +14,13 @@ final class CannonRig {
 
     private let muzzleLightNode = SCNNode()
     private let trajectoryContainerNode = SCNNode()
+    private let impactMarkerNode = SCNNode()
+    private let impactRingMaterial = SCNMaterial()
     private var dragDotNodes: [SCNNode] = []
     private var vacuumDotNodes: [SCNNode] = []
 
     /// Current aim angles in degrees.
-    private(set) var pitchDegrees: Double = 14.0
+    private(set) var pitchDegrees: Double = 10.0
     private(set) var yawDegrees: Double = 0.0
 
     /// World position of the cannon emplacement.
@@ -231,6 +233,27 @@ final class CannonRig {
             trajectoryContainerNode.addChildNode(node)
             vacuumDotNodes.append(node)
         }
+
+        // 3D Impact Target Reticle Ring projected flush onto the exact block/ground hit point
+        impactRingMaterial.lightingModel = .constant
+        impactRingMaterial.diffuse.contents = UIColor(red: 1.0, green: 0.76, blue: 0.12, alpha: 0.98)
+        impactRingMaterial.readsFromDepthBuffer = false
+
+        let outerRing = SCNTorus(ringRadius: 0.64, pipeRadius: 0.075)
+        outerRing.ringSegmentCount = 28
+        outerRing.materials = [impactRingMaterial]
+        let outerRingNode = SCNNode(geometry: outerRing)
+        outerRingNode.renderingOrder = 200
+        impactMarkerNode.addChildNode(outerRingNode)
+
+        let centerPip = SCNSphere(radius: 0.15)
+        centerPip.materials = [impactRingMaterial]
+        let pipNode = SCNNode(geometry: centerPip)
+        pipNode.renderingOrder = 200
+        impactMarkerNode.addChildNode(pipNode)
+
+        impactMarkerNode.isHidden = true
+        trajectoryContainerNode.addChildNode(impactMarkerNode)
     }
 
     /// Updates cannon elevation (pitch: 0..45°) and traverse (yaw: -35..35°).
@@ -340,16 +363,33 @@ final class CannonRig {
         ]))
     }
 
-    /// Updates the 3D ballistic trajectory arc dots (both drag-adjusted and optional vacuum reference).
+    /// Updates the 3D ballistic trajectory arc dots and projects the 3D Impact Target Ring
+    /// onto the exact surface point where the cannonball will strike.
     func updateTrajectoryPreview(
         prediction: BallisticPrediction?,
         visible: Bool,
-        showVacuumComparison: Bool
+        showVacuumComparison: Bool,
+        impactPoint: SIMD3<Double>? = nil,
+        impactNormal: SIMD3<Double>? = nil,
+        hitsStructure: Bool = false
     ) {
         trajectoryContainerNode.isHidden = !visible
-        guard visible, let pred = prediction else { return }
+        guard visible, let pred = prediction else {
+            impactMarkerNode.isHidden = true
+            return
+        }
 
-        let dragPts = pred.dragPoints
+        // Truncate trajectory points cleanly at the predicted impact point
+        let dragPts: [TrajectoryPoint]
+        if let hitPt = impactPoint {
+            let hitDistSq = simd_distance_squared(pred.dragPoints.first?.position ?? .zero, hitPt)
+            dragPts = pred.dragPoints.filter { pt in
+                simd_distance_squared(pred.dragPoints.first?.position ?? .zero, pt.position) <= hitDistSq + 0.5
+            }
+        } else {
+            dragPts = pred.dragPoints
+        }
+
         let dragStep = max(1, dragPts.count / max(1, dragDotNodes.count))
         for (idx, dot) in dragDotNodes.enumerated() {
             let sampleIndex = (idx + 1) * dragStep
@@ -377,6 +417,25 @@ final class CannonRig {
             } else {
                 dot.isHidden = true
             }
+        }
+
+        if let hitPt = impactPoint {
+            let n = impactNormal ?? SIMD3<Double>(0, 1, 0)
+            let nNorm = simd_length(n) > 1e-4 ? simd_normalize(n) : SIMD3<Double>(0, 1, 0)
+            let offsetPt = hitPt + nNorm * 0.08
+            impactMarkerNode.simdPosition = SIMD3<Float>(Float(offsetPt.x), Float(offsetPt.y), Float(offsetPt.z))
+            impactMarkerNode.simdOrientation = simd_quatf(
+                from: SIMD3<Float>(0, 1, 0),
+                to: SIMD3<Float>(Float(nNorm.x), Float(nNorm.y), Float(nNorm.z))
+            )
+            // Bright amber-orange when locked directly onto a castle block/chain; subtle cyan on ground
+            impactRingMaterial.diffuse.contents = hitsStructure
+                ? UIColor(red: 1.0, green: 0.76, blue: 0.14, alpha: 0.96)
+                : UIColor(red: 0.25, green: 0.88, blue: 1.0, alpha: 0.65)
+            impactMarkerNode.scale = hitsStructure ? SCNVector3(1.1, 1.1, 1.1) : SCNVector3(0.85, 0.85, 0.85)
+            impactMarkerNode.isHidden = false
+        } else {
+            impactMarkerNode.isHidden = true
         }
     }
 }
