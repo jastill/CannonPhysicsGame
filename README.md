@@ -42,4 +42,5 @@ Select any iOS 17+ Simulator or physical iPhone/iPad in Xcode and press **Run (`
 - [TestFlight & App Store Connect Deployment Guide](docs/TESTFLIGHT_APPSTORE_SETUP.md) — Step-by-step Xcode Organizer, GitHub Actions, and CLI upload instructions.
 - [App Store Connect Metadata Kit](AppStore/METADATA.md) — Ready-to-paste App Store listing, keywords, age rating, and beta review notes.
 - [CI/CD Pipelines & Release Guide](docs/CI_CD.md) — GitHub Actions workflows and automated Simulator testing.
-- [Support](docs/SUPPORT.md) · [Privacy Policy](docs/PRIVACY_POLICY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [Hosted Website (GitHub Pages)](https://jastill.github.io/CannonPhysicsGame/) · [Support](https://jastill.github.io/CannonPhysicsGame/support/) · [Privacy Policy](https://jastill.github.io/CannonPhysicsGame/privacy/)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

@@ -34,10 +34,10 @@ Built for curious minds, physics students, educators, and anyone who loves knock
 ## Keywords (≤ 100 chars)
 `cannon,physics,castle,siege,artillery,engineering,stress,strain,ballistics,education,3d,blocks,stem`
 
-## URLs
-- **Support URL**: `https://github.com/jastill/CannonPhysicsGame/blob/main/docs/SUPPORT.md`
-- **Privacy Policy URL**: `https://github.com/jastill/CannonPhysicsGame/blob/main/docs/PRIVACY_POLICY.md`
-- **Marketing URL**: `https://github.com/jastill/CannonPhysicsGame`
+## URLs (Hosted via GitHub Pages from this Repository)
+- **Support URL**: `https://jastill.github.io/CannonPhysicsGame/support/`
+- **Privacy Policy URL**: `https://jastill.github.io/CannonPhysicsGame/privacy/`
+- **Marketing URL**: `https://jastill.github.io/CannonPhysicsGame/`
 
 ## App Privacy ("Nutrition Label")
 - **Data Collection**: **No, we do not collect data from this app.**
