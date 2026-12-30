@@ -1,28 +1,9 @@
 # CannonSiege (CannonPhysicsGame)
 
 [![iOS CI](https://github.com/jastill/CannonPhysicsGame/actions/workflows/ci.yml/badge.svg)](https://github.com/jastill/CannonPhysicsGame/actions/workflows/ci.yml)
-[![Release Build](https://github.com/jastill/CannonPhysicsGame/actions/workflows/release.yml/badge.svg)](https://github.com/jastill/CannonPhysicsGame/actions/workflows/release.yml)
+[![release](https://github.com/jastill/CannonPhysicsGame/actions/workflows/release.yml/badge.svg)](https://github.com/jastill/CannonPhysicsGame/actions/workflows/release.yml)
 
-**CannonSiege** is an educational 3D iOS artillery physics game built with **SwiftUI** and **SceneKit**. Aim a wheeled siege cannon from a forward-looking gunner view, fire cannonballs with real aerodynamics and rigid-body physics at medieval castles and forts held together by gravity, friction, and articulated multi-link chains, and inspect live **stress ($\sigma$)**, **strain ($\varepsilon$)**, **friction**, **impact impulse**, and **chain tension** on every block.
-
-## Key Features
-
-- **Forward-Looking Artillery View & Aiming**: Sight straight downrange over the cannon barrel. Drag anywhere on screen or use the directional Up/Down/Left/Right aim pad to control pitch (`0°–45°`), yaw (`-35°–+35°`), and muzzle speed (`20–68 m/s`). Switch between **Cannon View**, **Follow Shot**, and **Inspect Castle** (360° orbit + pinch zoom).
-- **Real Projectile Physics & Aerodynamics**:
-  - Earth gravity ($g = 9.81\text{ m/s}^2$) + per-step quadratic air drag ($\vec{F}_d = -\frac{1}{2}\rho_{\text{air}} C_d A \|\vec{v}_{\text{rel}}\| \vec{v}_{\text{rel}}$) + interactive crosswind.
-  - 4 ammunition types (**Cast Iron 48 kg**, **Heavy Granite 75 kg**, **Dense Steel 62 kg**, **Light Hollow 14 kg**) with real mass, radius, drag coefficient, and restitution.
-  - Live RK4 **Ballistic Arc** comparing the real drag+wind trajectory against an ideal vacuum parabola.
-- **5 Hand-Crafted Castles & Forts with Articulated Chains**:
-  1. **Stone Watchtower** — Masonry piers, oak lintel, and a chained hoist counterweight.
-  2. **Chain-Bridge Gatehouse** — Twin stone towers with a dual-chained rocking portcullis.
-  3. **Swinging Pendulum Fort** — Three heavy chained hanging blocks guarding a brick courtyard.
-  4. **Twin-Tower Citadel** — High granite spires linked by a suspended chained oak sky-bridge.
-  5. **Grand Siege Fortress** — Curtain walls, multi-tier granite keep, and a chained iron shield.
-- **Educational Stress, Strain & Force Inspector**:
-  - **Stress ($\sigma$) Heatmap**: Real-time von Mises stress $\sigma_v = \sqrt{\sigma^2 + 3\tau^2}$ combining overburden weight, sliding shear, and collision impact impulse $F = J/\Delta t$.
-  - **Strain ($\varepsilon$) Heatmap**: Hooke's Law elastic deformation $\varepsilon = \sigma_v / E$ in microstrain ($\mu\varepsilon$).
-  - **3D Force Vectors**: Live arrows for Weight ($m\vec{g}$), Normal Reaction ($\vec{N}$), Friction ($\vec{f}$), Impact Impulse ($\vec{J}$), Chain Tension ($\vec{T}$), Velocity ($\vec{v}$), and Drag ($\vec{F}_d$).
-  - **Tap Any Block or Chain**: Inspect live material properties, safety factor, peak impact impulse, and pendulum chain tension $T = m(g + v^2/L)$, with **Slow Motion** (`¼×`, `½×`, `1×`, Pause).
+**CannonSiege** is an educational 3D iOS artillery physics game built with **SwiftUI** and **SceneKit**. Aim a wheeled siege cannon from a forward-looking gunner view, fire cannonballs with real aerodynamics and rigid-body physics at medieval castles and forts held together by gravity, friction, and articulated multi-link chains, and inspect live **stress ($\sigma$)**, **strain ($\varepsilon$)**, **friction**, **impact impulse**, **brittleness**, and **chain tension** on every block.
 
 ## Quick Start
 
@@ -34,13 +15,61 @@ xcodegen generate
 open CannonSiege.xcodeproj
 ```
 
-Select any iOS 17+ Simulator or physical iPhone/iPad in Xcode and press **Run (`⌘R`)**.
+Run `xcodegen generate` again after pulling changes to `project.yml` or after adding, removing, or renaming source files. Make project setting changes in `project.yml`, not in Xcode.
+
+Run the tests from Xcode (`⌘U`), or from the command line:
+
+```bash
+xcodebuild test -project CannonSiege.xcodeproj -scheme CannonSiege \
+  -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+## Deploying to TestFlight & the App Store
+
+The bundle ID is `mobi.astill.games.cannonsiege` and the Apple Team ID is `UV3Y7CGZ92`. Never change the bundle ID, team, or signing settings unless migrating the app record.
+
+### One-time setup (3 secrets — same App Store Connect API key as `LicensePlateTracker`)
+
+1. **Create the app in App Store Connect** (if not created yet):
+   - Register Bundle ID `mobi.astill.games.cannonsiege` at <https://developer.apple.com/account/resources/identifiers/list> (App IDs → `+` → App).
+   - Create the matching app record at <https://appstoreconnect.apple.com> (**Apps → `+` → New App**).
+2. **Add the three repository secrets** in **Settings → Secrets and variables → Actions** (or via `gh secret set`):
+
+| Secret | Value |
+|---|---|
+| `APPSTORE_API_KEY_P8` | The full text contents of your `AuthKey_<ID>.p8` file (Admin role) |
+| `APPSTORE_API_KEY_ID` | The Key ID (e.g. `ABC123DEF4`) |
+| `APPSTORE_API_ISSUER_ID` | The Issuer ID UUID shown above the keys list |
+
+No `.p12` certificate or `.mobileprovision` file is needed—Xcode cloud-signs automatically during `-exportArchive` using your API key.
+
+### Uploading a new build
+
+1. **Bump the version** in `project.yml`:
+   - Set `MARKETING_VERSION` (e.g. `"1.0.0"` → `"1.0.1"`).
+   - Increment `CURRENT_PROJECT_VERSION` (e.g. `"1"` → `"2"`). Every TestFlight upload needs a new build number.
+2. **Test the release pipeline (optional)**: open **Actions → release → Run workflow** to verify archiving and cloud signing without uploading.
+3. **Merge and tag**: merge your branch into `main`, then create and push a version tag matching `MARKETING_VERSION`:
+
+```bash
+git checkout main && git pull
+git tag -a v1.0.0 -m "Version 1.0.0"
+git push origin v1.0.0
+```
+
+Pushing `v1.0.0` runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which archives, signs, and uploads the build straight to **App Store Connect → TestFlight**. It never submits the build for App Review automatically.
+
+### Support and privacy pages
+
+The overview/support page ([`docs/index.html`](docs/index.html)) and privacy policy ([`docs/privacy.html`](docs/privacy.html)) are served by GitHub Pages directly from `main` → `/docs`:
+
+- **Support & Marketing URL**: <https://jastill.github.io/CannonPhysicsGame/>
+- **Privacy Policy URL**: <https://jastill.github.io/CannonPhysicsGame/privacy.html>
 
 ## Documentation
 
-- [Physics & Structural Mechanics Model](docs/PHYSICS_MODEL.md) — Equations for RK4 drag ballistics, von Mises stress, Hooke's law strain, friction, brittleness, and chain pendulum tension.
-- [TestFlight & App Store Connect Deployment Guide](docs/TESTFLIGHT_APPSTORE_SETUP.md) — Step-by-step Xcode Organizer, GitHub Actions, and CLI upload instructions.
-- [App Store Connect Metadata](docs/app-store.md) — Ready-to-paste App Store listing, keywords, age rating, and beta review notes.
-- [CI/CD Pipelines & Release Guide](docs/CI_CD.md) — GitHub Actions workflows and automated Simulator testing.
-- [Support & Overview (GitHub Pages)](https://jastill.github.io/CannonPhysicsGame/) · [Privacy Policy](https://jastill.github.io/CannonPhysicsGame/privacy.html)
+- [Physics & Structural Mechanics Model](docs/PHYSICS_MODEL.md)
+- [App Store Connect Listing Copy](docs/app-store.md)
+- [TestFlight & App Store Setup Guide](docs/TESTFLIGHT_APPSTORE_SETUP.md)
+- [CI/CD Pipelines Guide](docs/CI_CD.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

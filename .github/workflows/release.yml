@@ -1,108 +1,91 @@
-name: Release Build
+# Archives the app, signs it for the App Store via Apple Cloud Signing, and uploads it to
+# App Store Connect (TestFlight). It never submits a version for App Review.
+#
+# Runs when a version tag is pushed (git push origin v1.0.0). "Run workflow" on the Actions tab,
+# and pull requests that change the release process, do a test run: everything except the upload.
+#
+# Needs the same App Store Connect API key (Admin role) stored as three repository secrets:
+#   APPSTORE_API_KEY_P8, APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID
+name: release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      release_version:
-        description: "Release version label (e.g. v1.0.0)"
-        required: false
-        default: "v0.0.0-manual"
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/ExportOptions.plist"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
-  build-release:
-    name: Build Release Artifacts
+  release:
     runs-on: macos-15
-    timeout-minutes: 30
-
+    timeout-minutes: 45
+    env:
+      SCHEME: CannonSiege
+      ARCHIVE: build/app.xcarchive
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-      - name: Determine release version
-        id: version
+      - name: Check which secrets are set
+        env:
+          API_KEY: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [[ -n "$API_KEY" && -n "$KEY_ID" && -n "$ISSUER_ID" ]]; then
+            echo "SIGN=1" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            echo "::error::The APPSTORE_API_* secrets are not set. See README.md."
+            exit 1
           else
-            echo "tag=${{ inputs.release_version }}" >> "$GITHUB_OUTPUT"
+            echo "::warning::The APPSTORE_API_* secrets are not set: checking the archive only, without App Store signing."
           fi
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Run unit tests before release
-        run: |
-          SIM_UDID=$(python3 - <<'PY'
-          import json, subprocess, sys
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
-          candidates = [
-              (rt, d["name"], d["udid"])
-              for rt, devs in data.get("devices", {}).items() if "iOS" in rt
-              for d in devs if d.get("isAvailable") and "iPhone" in d.get("name", "")
-          ]
-          if not candidates:
-              sys.exit("No iPhone Simulator available")
-          candidates.sort(key=lambda x: (x[0], "Pro" in x[1], x[1]))
-          print(candidates[-1][2])
-          PY
-          )
-          xcrun simctl boot "$SIM_UDID" || true
-          xcrun simctl bootstatus "$SIM_UDID" -b
-          xcodebuild test \
-            -project CannonSiege.xcodeproj \
-            -scheme CannonSiege \
-            -destination "platform=iOS Simulator,id=$SIM_UDID" \
-            -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Build Release Simulator App
-        run: |
-          xcodebuild build \
-            -project CannonSiege.xcodeproj \
-            -scheme CannonSiege \
-            -configuration Release \
-            -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath DerivedDataRelease \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Package Simulator App bundle
-        run: |
-          mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent \
-            DerivedDataRelease/Build/Products/Release-iphonesimulator/CannonSiege.app \
-            "dist/CannonSiege-${{ steps.version.outputs.tag }}-iOS-Simulator.app.zip"
-
-      - name: Verify Release iOS Device Build (unsigned)
-        run: |
-          xcodebuild build \
-            -project CannonSiege.xcodeproj \
-            -scheme CannonSiege \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath DerivedDataDevice \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Upload release build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: CannonSiege-${{ steps.version.outputs.tag }}-Simulator
-          path: dist/*.zip
-          retention-days: 30
-
-      - name: Publish GitHub Release
+      - name: Check the tag matches the version
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v3
-        with:
-          generate_release_notes: true
-          files: dist/*.zip
+        run: |
+          version=$(sed -nE 's/^ *MARKETING_VERSION: *"([^"]+)".*/\1/p' project.yml)
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match MARKETING_VERSION $version in project.yml."
+            exit 1
+          fi
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # Signing during archive would create a fresh development certificate on every run, so the
+      # archive is built unsigned and the App Store signature is applied during -exportArchive.
+      - name: Archive
+        run: |
+          xcodebuild archive -quiet -project CannonSiege.xcodeproj -scheme "$SCHEME" \
+            -destination "generic/platform=iOS" -archivePath "$ARCHIVE" CODE_SIGNING_ALLOWED=NO
+          codesign --force --sign - "$ARCHIVE/Products/Applications/$SCHEME.app"
+
+      - name: Sign for the App Store, and upload if this is a tag
+        if: env.SIGN == '1'
+        env:
+          API_KEY: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$API_KEY" > "$key")
+
+          cp .github/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            plutil -replace destination -string upload "$RUNNER_TEMP/ExportOptions.plist"
+          fi
+          xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath build/export \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
