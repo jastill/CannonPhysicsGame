@@ -20,9 +20,130 @@ struct BallisticPrediction: Sendable {
     let timeOfFlightSeconds: Double
 }
 
+/// Target box descriptor used for fast, exact analytical ray-OBB trajectory hit testing.
+struct TrajectoryTargetBox: Sendable {
+    let blockID: String
+    let label: String
+    let position: SIMD3<Double>
+    let orientation: simd_quatd
+    let size: SIMD3<Double>
+}
+
+/// Exact analytical intersection of a ballistic trajectory with a castle block.
+struct TrajectoryHitResult: Sendable {
+    let blockID: String
+    let label: String
+    let point: SIMD3<Double>
+    let normal: SIMD3<Double>
+    let pointIndex: Int
+}
+
 /// Pure physics ballistics solver using 4th-order Runge-Kutta (RK4) integration
 /// with gravity, quadratic air drag F_d = -1/2 * ρ * C_d * A * |v_rel| * v_rel, and 3D wind.
 enum BallisticsCalculator {
+
+    /// Finds the first exact intersection between a sampled trajectory polyline and a set of oriented blocks.
+    static func firstBlockHit(
+        along points: [TrajectoryPoint],
+        blocks: [TrajectoryTargetBox],
+        projectileRadius: Double = 0.0
+    ) -> TrajectoryHitResult? {
+        guard points.count >= 2, !blocks.isEmpty else { return nil }
+
+        for i in 0..<(points.count - 1) {
+            let p0 = points[i].position
+            let p1 = points[i + 1].position
+            let seg = p1 - p0
+            let segLen = simd_length(seg)
+            guard segLen > 1e-6 else { continue }
+            let dir = seg / segLen
+
+            var bestT = Double.infinity
+            var bestHit: TrajectoryHitResult?
+
+            for box in blocks {
+                let invQ = box.orientation.inverse
+                let localOrigin = invQ.act(p0 - box.position)
+                let localDir = invQ.act(dir)
+                // Inflate half-extents slightly by projectile radius so grazing hits register accurately
+                let half = box.size * 0.5 + SIMD3<Double>(repeating: projectileRadius * 0.65)
+
+                if let (t, localNormal) = rayAABB(origin: localOrigin, dir: localDir, halfExtents: half, maxT: segLen),
+                   t < bestT {
+                    bestT = t
+                    let worldPt = p0 + dir * t
+                    let worldNorm = simd_normalize(box.orientation.act(localNormal))
+                    bestHit = TrajectoryHitResult(
+                        blockID: box.blockID,
+                        label: box.label,
+                        point: worldPt,
+                        normal: worldNorm,
+                        pointIndex: i
+                    )
+                }
+            }
+
+            if let hit = bestHit {
+                return hit
+            }
+        }
+        return nil
+    }
+
+    private static func rayAABB(
+        origin: SIMD3<Double>,
+        dir: SIMD3<Double>,
+        halfExtents: SIMD3<Double>,
+        maxT: Double
+    ) -> (Double, SIMD3<Double>)? {
+        var tMin = 0.0
+        var tMax = maxT
+        var hitNormal = SIMD3<Double>(0, 0, 1)
+
+        // X slab
+        if abs(dir.x) < 1e-8 {
+            if origin.x < -halfExtents.x || origin.x > halfExtents.x { return nil }
+        } else {
+            let invD = 1.0 / dir.x
+            var t1 = (-halfExtents.x - origin.x) * invD
+            var t2 = (halfExtents.x - origin.x) * invD
+            var n = SIMD3<Double>(-1, 0, 0)
+            if t1 > t2 { swap(&t1, &t2); n = SIMD3<Double>(1, 0, 0) }
+            if t1 > tMin { tMin = t1; hitNormal = n }
+            tMax = min(tMax, t2)
+            if tMin > tMax { return nil }
+        }
+
+        // Y slab
+        if abs(dir.y) < 1e-8 {
+            if origin.y < -halfExtents.y || origin.y > halfExtents.y { return nil }
+        } else {
+            let invD = 1.0 / dir.y
+            var t1 = (-halfExtents.y - origin.y) * invD
+            var t2 = (halfExtents.y - origin.y) * invD
+            var n = SIMD3<Double>(0, -1, 0)
+            if t1 > t2 { swap(&t1, &t2); n = SIMD3<Double>(0, 1, 0) }
+            if t1 > tMin { tMin = t1; hitNormal = n }
+            tMax = min(tMax, t2)
+            if tMin > tMax { return nil }
+        }
+
+        // Z slab
+        if abs(dir.z) < 1e-8 {
+            if origin.z < -halfExtents.z || origin.z > halfExtents.z { return nil }
+        } else {
+            let invD = 1.0 / dir.z
+            var t1 = (-halfExtents.z - origin.z) * invD
+            var t2 = (halfExtents.z - origin.z) * invD
+            var n = SIMD3<Double>(0, 0, -1)
+            if t1 > t2 { swap(&t1, &t2); n = SIMD3<Double>(0, 0, 1) }
+            if t1 > tMin { tMin = t1; hitNormal = n }
+            tMax = min(tMax, t2)
+            if tMin > tMax { return nil }
+        }
+
+        return (tMin, hitNormal)
+    }
 
     /// Computes unit launch direction vector in SceneKit world coordinates where:
     /// - Forward downrange is `-Z`

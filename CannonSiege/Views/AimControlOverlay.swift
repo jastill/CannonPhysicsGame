@@ -87,7 +87,7 @@ struct AimControlOverlay: View {
     // MARK: - Subviews
     private var aimReadoutPill: some View {
         Button {
-            controller.setAim(pitch: 14.0, yaw: 0.0)
+            controller.setAim(pitch: 10.0, yaw: 0.0)
         } label: {
             VStack(alignment: .trailing, spacing: 1) {
                 HStack(spacing: 6) {
@@ -101,7 +101,12 @@ struct AimControlOverlay: View {
                 }
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
 
-                if let pred = controller.currentPrediction {
+                if let target = controller.aimedTargetLabel {
+                    Text("🎯 \(target)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                } else if let pred = controller.currentPrediction {
                     Text(String(format: "%.0fm (vac %.0fm)", pred.estimatedRangeMeters, pred.vacuumRangeMeters))
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundStyle(.white.opacity(0.82))

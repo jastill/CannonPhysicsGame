@@ -188,6 +188,51 @@ final class PhysicsEngineTests: XCTestCase {
         }
         XCTAssertTrue(shattered, "Repeated heavy cannonball hits must eventually shatter a granite pier")
         XCTAssertTrue(engine.states["LCol_0"]!.isShattered)
+
+        // Oak timber uses snapAndSplinter failure mode and snaps after 2–3 solid direct hits (not 14!)
+        XCTAssertEqual(BlockMaterial.oakTimber.failureMode, .snapAndSplinter)
+        var oakSnapped = false
+        for _ in 0..<3 {
+            engine.recordImpact(ImpactEvent(
+                blockID: "MainLintel",
+                impulseSI_Ns: 4200.0,
+                contactNormal: SIMD3<Double>(0, 0, -1),
+                contactAreaM2: 0.055,
+                isProjectileImpact: true
+            ))
+            if engine.consumePendingShatters().contains("MainLintel") {
+                oakSnapped = true
+                break
+            }
+        }
+        XCTAssertTrue(oakSnapped, "Oak timber lintel should snap in half after 2–3 heavy direct hits")
+    }
+
+    func testAnalyticalTrajectoryTargetLockHitsOakLintelAtDefaultAim() {
+        let level = LevelDefinition.allLevels[0]
+        let pred = BallisticsCalculator.predictTrajectory(
+            origin: SIMD3<Double>(0, 1.89, -2.71),
+            pitchDegrees: 10.0,
+            yawDegrees: 0.0,
+            muzzleSpeedMS: 46.0,
+            projectile: .castIron,
+            windVelocity: .zero
+        )
+        let boxes = level.blocks.map {
+            TrajectoryTargetBox(
+                blockID: $0.id,
+                label: $0.label,
+                position: $0.position,
+                orientation: simd_quatd(angle: $0.rotationY, axis: SIMD3<Double>(0, 1, 0)),
+                size: $0.size
+            )
+        }
+        let hit = BallisticsCalculator.firstBlockHit(
+            along: pred.dragPoints,
+            blocks: boxes,
+            projectileRadius: ProjectileType.castIron.radiusMeters
+        )
+        XCTAssertEqual(hit?.blockID, "MainLintel", "Default aim at 10° / 46 m/s should lock directly onto the Oak Main Lintel")
     }
 
     // MARK: - Architectural Geometry Sanity Check (Zero Overlapping Blocks!)

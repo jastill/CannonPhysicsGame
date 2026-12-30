@@ -26,7 +26,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     static let minMuzzleSpeedMS: Double = 22.0
     static let maxMuzzleSpeedMS: Double = 78.0
 
-    @Published var pitchDegrees: Double = 14.0
+    @Published var pitchDegrees: Double = 10.0
     @Published var yawDegrees: Double = 0.0
     @Published var muzzleSpeedMS: Double = 46.0
     @Published var selectedProjectile: ProjectileType = .castIron
@@ -44,6 +44,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     @Published var selectedBlockID: String?
     @Published var selectedBlockState: BlockStressState?
     @Published var currentPrediction: BallisticPrediction?
+    @Published var aimedTargetLabel: String?
 
     // MARK: - SceneKit Core
     let scene = SCNScene()
@@ -292,10 +293,14 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
             chainTensionMaterials[blockID] = cm
         }
 
-        // Reset aim neatly toward center of fortress
-        pitchDegrees = 14.0
+        // Reset aim neatly onto center structure (oak lintel)
+        pitchDegrees = 10.0
         yawDegrees = 0.0
         syncCannonAndPrediction()
+        // Re-run raycast once Bullet has synced broadphase AABBs for newly added level bodies
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.syncCannonAndPrediction()
+        }
         updateWindFlagVisual()
 
         applyVisualizationModeToScene()
@@ -574,10 +579,58 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
             windVelocity: windVelocityMS
         )
         currentPrediction = pred
+
+        // Analytical ray-OBB intersection along the RK4 ballistic curve for exact, instant target lock
+        var impactPt: SIMD3<Double>?
+        var impactNorm: SIMD3<Double>?
+        var hitsStructure = false
+        var targetName: String?
+
+        if let built = builtStructure {
+            var targetBoxes: [TrajectoryTargetBox] = []
+            targetBoxes.reserveCapacity(built.blockNodes.count)
+            for (id, node) in built.blockNodes {
+                guard let spec = built.blockSpecs[id] else { continue }
+                let rawPres = node.presentation.position
+                let p = (rawPres.x == 0 && rawPres.y == 0 && rawPres.z == 0) ? node.position : rawPres
+                let qf = node.presentation.simdOrientation
+                let qd = simd_quatd(ix: Double(qf.imag.x), iy: Double(qf.imag.y), iz: Double(qf.imag.z), r: Double(qf.real))
+                let orient = (qf.length > 0.5) ? qd : simd_quatd(angle: spec.rotationY, axis: SIMD3<Double>(0, 1, 0))
+                targetBoxes.append(TrajectoryTargetBox(
+                    blockID: id,
+                    label: spec.label,
+                    position: SIMD3<Double>(Double(p.x), Double(p.y), Double(p.z)),
+                    orientation: orient,
+                    size: spec.size
+                ))
+            }
+
+            if let hit = BallisticsCalculator.firstBlockHit(
+                along: pred.dragPoints,
+                blocks: targetBoxes,
+                projectileRadius: selectedProjectile.radiusMeters
+            ) {
+                impactPt = hit.point
+                impactNorm = hit.normal
+                hitsStructure = true
+                targetName = hit.label
+            }
+        }
+        if impactPt == nil, let last = pred.dragPoints.last {
+            impactPt = last.position
+            impactNorm = SIMD3<Double>(0, 1, 0)
+            hitsStructure = false
+            targetName = nil
+        }
+
+        aimedTargetLabel = targetName
         cannonRig.updateTrajectoryPreview(
             prediction: pred,
             visible: showTrajectoryArc,
-            showVacuumComparison: showVacuumComparison
+            showVacuumComparison: showVacuumComparison,
+            impactPoint: impactPt,
+            impactNormal: impactNorm,
+            hitsStructure: hitsStructure
         )
 
         if !projectileTelemetry.isInFlight {
@@ -668,17 +721,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
             stateLock.unlock()
         }
 
-        // Subdivide into physical debris chunks matching material fracture pattern
-        let (nx, ny, nz) = spec.material.shatterGrid
-        let shardCount = max(1, nx * ny * nz)
-        let shardSize = SIMD3<Double>(
-            spec.size.x / Double(nx),
-            spec.size.y / Double(ny),
-            spec.size.z / Double(nz)
-        )
         let parentSimMass = max(0.4, spec.massKg * PhysicsConstants.simMassScale)
-        let shardSimMass = max(0.08, parentSimMass / Double(shardCount))
-
         let shardMat = SCNMaterial()
         shardMat.lightingModel = .physicallyBased
         shardMat.diffuse.contents = ProceduralTextures.shared.crackedTexture(for: spec.material, stage: 2)
@@ -686,63 +729,152 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
 
         let blastOrigin = impactPoint ?? (center + SIMD3<Double>(0, 0, 0.5))
 
-        for ix in 0..<nx {
-            for iy in 0..<ny {
-                for iz in 0..<nz {
-                    let fracX = (Double(ix) + 0.5) / Double(nx) - 0.5
-                    let fracY = (Double(iy) + 0.5) / Double(ny) - 0.5
-                    let fracZ = (Double(iz) + 0.5) / Double(nz) - 0.5
-                    let localOffset = SIMD3<Float>(
-                        Float(fracX * spec.size.x),
-                        Float(fracY * spec.size.y),
-                        Float(fracZ * spec.size.z)
-                    )
-                    let rotatedOffset = worldOrient.act(localOffset)
-                    let shardPos = center + SIMD3<Double>(Double(rotatedOffset.x), Double(rotatedOffset.y), Double(rotatedOffset.z))
+        if spec.material.failureMode == .snapAndSplinter {
+            // Realistic wood failure: snap cleanly into 2 broken beam halves along the longest axis
+            // plus 4 thin flying oak splinters rather than exploding into stone-like cubes.
+            let splitAlongX = spec.size.x >= spec.size.y
+            let halfSimMass = max(0.2, parentSimMass * 0.45)
 
-                    // Slightly shrink chunks (90%) so they spawn with clean separation and burst outward naturally
-                    let box = SCNBox(
-                        width: CGFloat(shardSize.x * 0.88),
-                        height: CGFloat(shardSize.y * 0.88),
-                        length: CGFloat(shardSize.z * 0.88),
-                        chamferRadius: 0.03
-                    )
-                    box.materials = [shardMat]
+            for side in [-1.0, 1.0] {
+                let halfSize = splitAlongX
+                    ? SIMD3<Double>(spec.size.x * 0.47, spec.size.y, spec.size.z)
+                    : SIMD3<Double>(spec.size.x, spec.size.y * 0.47, spec.size.z)
+                let localOffset = splitAlongX
+                    ? SIMD3<Float>(Float(side * spec.size.x * 0.255), 0, 0)
+                    : SIMD3<Float>(0, Float(side * spec.size.y * 0.255), 0)
+                let rotatedOffset = worldOrient.act(localOffset)
+                let piecePos = center + SIMD3<Double>(Double(rotatedOffset.x), Double(rotatedOffset.y), Double(rotatedOffset.z))
 
-                    let shardNode = SCNNode(geometry: box)
-                    shardNode.name = "debris::\(blockID)"
-                    shardNode.position = SCNVector3(Float(shardPos.x), Float(shardPos.y), Float(shardPos.z))
-                    shardNode.simdOrientation = worldOrient
-                    shardNode.castsShadow = true
+                let box = SCNBox(
+                    width: CGFloat(halfSize.x),
+                    height: CGFloat(halfSize.y),
+                    length: CGFloat(halfSize.z),
+                    chamferRadius: 0.03
+                )
+                box.materials = [shardMat]
+                let pieceNode = SCNNode(geometry: box)
+                pieceNode.name = "debris::\(blockID)"
+                pieceNode.position = SCNVector3(Float(piecePos.x), Float(piecePos.y), Float(piecePos.z))
+                pieceNode.simdOrientation = worldOrient
+                pieceNode.castsShadow = true
 
-                    let body = SCNPhysicsBody(
-                        type: .dynamic,
-                        shape: SCNPhysicsShape(geometry: box, options: nil)
-                    )
-                    body.mass = CGFloat(shardSimMass)
-                    body.friction = CGFloat(spec.material.frictionCoefficient)
-                    body.restitution = CGFloat(min(0.28, spec.material.restitution + 0.08))
-                    body.damping = 0.03
-                    body.angularDamping = 0.06
-                    body.categoryBitMask = PhysicsCategory.block.rawValue
-                    body.collisionBitMask = (PhysicsCategory.ground.rawValue | PhysicsCategory.block.rawValue | PhysicsCategory.projectile.rawValue)
+                let body = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: box, options: nil))
+                body.mass = CGFloat(halfSimMass)
+                body.friction = CGFloat(spec.material.frictionCoefficient)
+                body.restitution = CGFloat(spec.material.restitution)
+                body.damping = 0.03
+                body.angularDamping = 0.05
+                body.categoryBitMask = PhysicsCategory.block.rawValue
+                body.collisionBitMask = (PhysicsCategory.ground.rawValue | PhysicsCategory.block.rawValue | PhysicsCategory.projectile.rawValue)
 
-                    // Conserve parent velocity + add radial fracture separation velocity away from impact point
-                    let awayRaw = shardPos - blastOrigin
-                    let awayDir = simd_length(awayRaw) > 0.05 ? simd_normalize(awayRaw) : SIMD3<Double>(fracX, fracY + 0.4, -0.8)
-                    let burstSpeed = 3.2 + 2.6 * spec.material.brittleness
-                    let shardVel = parentVelocity + awayDir * burstSpeed + SIMD3<Double>(0, 1.4, 0)
-                    body.velocity = SCNVector3(Float(shardVel.x), Float(shardVel.y), Float(shardVel.z))
-                    body.angularVelocity = SCNVector4(
-                        Float(parentAngularVelocity.x) + Float(fracY * 6.0),
-                        Float(parentAngularVelocity.y) + Float(fracX * 6.0),
-                        Float(parentAngularVelocity.z) + Float(fracZ * 5.0),
-                        3.8
-                    )
+                // Beam halves hinge/sag and kick back naturally rather than blasting radially like stone
+                let kickDir = SIMD3<Double>(side * 1.4, -0.6, -2.6)
+                let pieceVel = parentVelocity + kickDir
+                body.velocity = SCNVector3(Float(pieceVel.x), Float(pieceVel.y), Float(pieceVel.z))
+                body.angularVelocity = SCNVector4(0, 0, Float(side * -1.0), 2.8)
+                pieceNode.physicsBody = body
 
-                    shardNode.physicsBody = body
-                    scene.rootNode.addChildNode(shardNode)
-                    shatterShardNodes.append(shardNode)
+                scene.rootNode.addChildNode(pieceNode)
+                shatterShardNodes.append(pieceNode)
+            }
+
+            // Spawn 4 thin elongated oak splinters peeling off the break seam
+            for sIdx in 0..<4 {
+                let angle = Double(sIdx) * (.pi * 0.5) + 0.4
+                let splinterBox = SCNBox(
+                    width: splitAlongX ? 0.95 : 0.14,
+                    height: splitAlongX ? 0.14 : 0.95,
+                    length: 0.16,
+                    chamferRadius: 0.015
+                )
+                splinterBox.materials = [shardMat]
+                let splinterNode = SCNNode(geometry: splinterBox)
+                splinterNode.name = "debris::\(blockID)_splinter"
+                let spPos = blastOrigin + SIMD3<Double>(cos(angle) * 0.35, sin(angle) * 0.35, 0.1)
+                splinterNode.position = SCNVector3(Float(spPos.x), Float(spPos.y), Float(spPos.z))
+                splinterNode.castsShadow = true
+
+                let body = SCNPhysicsBody(type: .dynamic, shape: SCNPhysicsShape(geometry: splinterBox, options: nil))
+                body.mass = 0.08
+                body.friction = 0.45
+                body.restitution = 0.25
+                body.categoryBitMask = PhysicsCategory.block.rawValue
+                body.collisionBitMask = (PhysicsCategory.ground.rawValue | PhysicsCategory.block.rawValue)
+                let sv = parentVelocity + SIMD3<Double>(cos(angle) * 5.2, 2.8 + Double(sIdx) * 0.6, -4.5)
+                body.velocity = SCNVector3(Float(sv.x), Float(sv.y), Float(sv.z))
+                body.angularVelocity = SCNVector4(Float(sin(angle)), Float(cos(angle)), 1.0, 6.5)
+                splinterNode.physicsBody = body
+
+                scene.rootNode.addChildNode(splinterNode)
+                shatterShardNodes.append(splinterNode)
+            }
+        } else {
+            // Brittle masonry shatter (2×2×2 chunks) or heavy cast-iron split
+            let (nx, ny, nz) = spec.material.shatterGrid
+            let shardCount = max(1, nx * ny * nz)
+            let shardSize = SIMD3<Double>(
+                spec.size.x / Double(nx),
+                spec.size.y / Double(ny),
+                spec.size.z / Double(nz)
+            )
+            let shardSimMass = max(0.08, parentSimMass / Double(shardCount))
+
+            for ix in 0..<nx {
+                for iy in 0..<ny {
+                    for iz in 0..<nz {
+                        let fracX = (Double(ix) + 0.5) / Double(nx) - 0.5
+                        let fracY = (Double(iy) + 0.5) / Double(ny) - 0.5
+                        let fracZ = (Double(iz) + 0.5) / Double(nz) - 0.5
+                        let localOffset = SIMD3<Float>(
+                            Float(fracX * spec.size.x),
+                            Float(fracY * spec.size.y),
+                            Float(fracZ * spec.size.z)
+                        )
+                        let rotatedOffset = worldOrient.act(localOffset)
+                        let shardPos = center + SIMD3<Double>(Double(rotatedOffset.x), Double(rotatedOffset.y), Double(rotatedOffset.z))
+
+                        let box = SCNBox(
+                            width: CGFloat(shardSize.x * 0.88),
+                            height: CGFloat(shardSize.y * 0.88),
+                            length: CGFloat(shardSize.z * 0.88),
+                            chamferRadius: 0.03
+                        )
+                        box.materials = [shardMat]
+
+                        let shardNode = SCNNode(geometry: box)
+                        shardNode.name = "debris::\(blockID)"
+                        shardNode.position = SCNVector3(Float(shardPos.x), Float(shardPos.y), Float(shardPos.z))
+                        shardNode.simdOrientation = worldOrient
+                        shardNode.castsShadow = true
+
+                        let body = SCNPhysicsBody(
+                            type: .dynamic,
+                            shape: SCNPhysicsShape(geometry: box, options: nil)
+                        )
+                        body.mass = CGFloat(shardSimMass)
+                        body.friction = CGFloat(spec.material.frictionCoefficient)
+                        body.restitution = CGFloat(min(0.28, spec.material.restitution + 0.08))
+                        body.damping = 0.03
+                        body.angularDamping = 0.06
+                        body.categoryBitMask = PhysicsCategory.block.rawValue
+                        body.collisionBitMask = (PhysicsCategory.ground.rawValue | PhysicsCategory.block.rawValue | PhysicsCategory.projectile.rawValue)
+
+                        let awayRaw = shardPos - blastOrigin
+                        let awayDir = simd_length(awayRaw) > 0.05 ? simd_normalize(awayRaw) : SIMD3<Double>(fracX, fracY + 0.4, -0.8)
+                        let burstSpeed = 3.2 + 2.6 * spec.material.brittleness
+                        let shardVel = parentVelocity + awayDir * burstSpeed + SIMD3<Double>(0, 1.4, 0)
+                        body.velocity = SCNVector3(Float(shardVel.x), Float(shardVel.y), Float(shardVel.z))
+                        body.angularVelocity = SCNVector4(
+                            Float(parentAngularVelocity.x) + Float(fracY * 6.0),
+                            Float(parentAngularVelocity.y) + Float(fracX * 6.0),
+                            Float(parentAngularVelocity.z) + Float(fracZ * 5.0),
+                            3.8
+                        )
+
+                        shardNode.physicsBody = body
+                        scene.rootNode.addChildNode(shardNode)
+                        shatterShardNodes.append(shardNode)
+                    }
                 }
             }
         }
@@ -754,7 +886,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
         }
 
         wakeAllDynamicBlocks()
-        spawnImpactDust(at: worldPos, heavyShatter: true)
+        spawnImpactDust(at: worldPos, material: spec.material, heavyShatter: true)
     }
 
     @MainActor
@@ -934,12 +1066,29 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
             wakeAllDynamicBlocks()
         }
 
-        // Spawn masonry dust puff on strong cannonball hits
-        if isProjHit && impulseSI > 180.0 {
+        // Spawn material-matched chips/splinters/dust on cannonball hits for crisp hit confirmation
+        if isProjHit && impulseSI > 140.0 {
             let hitPoint = contact.contactPoint
+            let hitBlockID = newEvents.first?.blockID
             DispatchQueue.main.async { [weak self] in
-                self?.spawnImpactDust(at: hitPoint)
+                guard let self else { return }
+                let mat = hitBlockID.flatMap { self.builtStructure?.blockSpecs[$0]?.material } ?? .limestone
+                self.spawnImpactDust(at: hitPoint, material: mat, heavyShatter: false)
+                if let bID = hitBlockID {
+                    self.flashHitBlock(bID)
+                }
             }
+        }
+    }
+
+    @MainActor
+    private func flashHitBlock(_ blockID: String) {
+        guard let node = builtStructure?.blockNodes[blockID],
+              let mat = node.geometry?.firstMaterial else { return }
+        let originalEmission = mat.emission.contents
+        mat.emission.contents = UIColor(red: 1.0, green: 0.75, blue: 0.28, alpha: 0.55)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.10) {
+            mat.emission.contents = originalEmission ?? UIColor.black
         }
     }
 
@@ -956,21 +1105,22 @@ extension SiegeSceneController: SCNPhysicsContactDelegate {
     }
 
     @MainActor
-    private func spawnImpactDust(at point: SCNVector3, heavyShatter: Bool = false) {
+    private func spawnImpactDust(at point: SCNVector3, material: BlockMaterial = .limestone, heavyShatter: Bool = false) {
         let dustNode = SCNNode()
         dustNode.position = point
         let particles = SCNParticleSystem()
         particles.particleImage = ProceduralTextures.shared.smokePuffTexture()
-        particles.birthRate = heavyShatter ? 220 : 120
+        particles.birthRate = heavyShatter ? 220 : 140
         particles.emissionDuration = heavyShatter ? 0.14 : 0.10
         particles.loops = false
         particles.particleLifeSpan = heavyShatter ? 0.85 : 0.65
         particles.particleLifeSpanVariation = 0.25
-        particles.particleSize = heavyShatter ? 0.34 : 0.24
-        particles.particleVelocity = heavyShatter ? 5.6 : 4.2
-        particles.particleVelocityVariation = 2.0
+        particles.particleSize = (material == .oakTimber && !heavyShatter) ? 0.16 : (heavyShatter ? 0.34 : 0.24)
+        particles.particleVelocity = heavyShatter ? 5.6 : 4.8
+        particles.particleVelocityVariation = 2.2
         particles.spreadingAngle = 160
-        particles.particleColor = UIColor(red: 0.80, green: 0.76, blue: 0.68, alpha: heavyShatter ? 0.62 : 0.48)
+        particles.acceleration = SCNVector3(0, material == .oakTimber ? -7.5 : -2.5, 0)
+        particles.particleColor = material.impactParticleColor
         particles.isLightingEnabled = false
         dustNode.addParticleSystem(particles)
         scene.rootNode.addChildNode(dustNode)

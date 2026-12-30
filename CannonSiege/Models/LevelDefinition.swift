@@ -155,30 +155,24 @@ private extension LevelDefinition {
             ))
         }
 
-        // Timber crane mast & jib off the right side holding a swinging chained cast-iron counterweight
-        blocks.append(BlockSpec(
-            id: "CraneMast",
-            label: "Hoist Timber Mast",
-            material: .oakTimber,
-            position: SIMD3<Double>(4.1, 4.25, z),
-            size: SIMD3<Double>(0.75, 8.5, 0.75),
-            isStaticAnchor: true
-        ))
+        // Fully dynamic two-post oak timber hoist frame off the right side holding the swinging chained counterweight!
+        // Symmetrically supported under real gravity so shooting either timber post or crossbeam collapses it.
+        blocks += pillar(prefix: "HoistPostL", label: "West Hoist Timber", material: .oakTimber, x: 4.3, z: z, blockWidth: 0.95, blockHeight: 4.2, blockDepth: 1.05, count: 2)
+        blocks += pillar(prefix: "HoistPostR", label: "East Hoist Timber", material: .oakTimber, x: 8.3, z: z, blockWidth: 0.95, blockHeight: 4.2, blockDepth: 1.05, count: 2)
 
         blocks.append(BlockSpec(
             id: "CraneArm",
             label: "Watchtower Hoist Beam",
             material: .oakTimber,
-            position: SIMD3<Double>(5.5, 8.8, z),
-            size: SIMD3<Double>(3.8, 0.55, 0.65),
-            isStaticAnchor: true
+            position: SIMD3<Double>(6.3, 8.75, z),
+            size: SIMD3<Double>(5.2, 0.7, 1.05)
         ))
 
         blocks.append(BlockSpec(
             id: "HangingWeight",
             label: "Chained Counterweight",
             material: .castIron,
-            position: SIMD3<Double>(6.6, 4.3, z),
+            position: SIMD3<Double>(6.3, 4.2, z),
             size: SIMD3<Double>(1.05, 1.05, 1.05),
             isChained: true
         ))
@@ -186,7 +180,7 @@ private extension LevelDefinition {
         chains.append(ChainSpec(
             id: "HoistChain",
             topBlockID: "CraneArm",
-            topAnchor: SIMD3<Double>(1.1, -0.3, 0.0),
+            topAnchor: SIMD3<Double>(0.0, -0.36, 0.0),
             bottomBlockID: "HangingWeight",
             bottomAnchorLocal: SIMD3<Double>(0.0, 0.55, 0.0),
             linkCount: 7
