@@ -111,6 +111,37 @@ enum BlockMaterial: String, CaseIterable, Identifiable, Codable, Sendable {
         }
     }
 
+    /// Material brittleness index (0.0 = highly ductile, 1.0 = glass-brittle).
+    /// Controls how rapidly repeated stress cycles propagate cracks until catastrophic shattering.
+    var brittleness: Double {
+        switch self {
+        case .brick: return 0.88
+        case .limestone: return 0.72
+        case .granite: return 0.52
+        case .castIron: return 0.42
+        case .reinforcedStone: return 0.38
+        case .oakTimber: return 0.28
+        }
+    }
+
+    var brittlenessLabel: String {
+        switch brittleness {
+        case 0.80...: return "Very Brittle"
+        case 0.65..<0.80: return "Brittle"
+        case 0.45..<0.65: return "Semi-Brittle"
+        case 0.35..<0.45: return "Tough"
+        default: return "Ductile"
+        }
+    }
+
+    /// Subdivision grid (nx, ny, nz) used when the block shatters into physical debris shards.
+    var shatterGrid: (Int, Int, Int) {
+        switch self {
+        case .oakTimber: return (3, 2, 1)
+        default: return (2, 2, 2)
+        }
+    }
+
     var engineeringNote: String {
         switch self {
         case .limestone:

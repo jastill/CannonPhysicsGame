@@ -32,6 +32,8 @@ final class StructuralPhysicsEngine {
     private(set) var states: [String: BlockStressState] = [:]
     private var initialPositions: [String: SIMD3<Double>] = [:]
     private var blockSizes: [String: SIMD3<Double>] = [:]
+    private var staticBlockIDs: Set<String> = []
+    private var pendingShatterIDs: [String] = []
     private var chainPendulumLengths: [String: Double] = [:]
     private var chainCountsPerBlock: [String: Int] = [:]
 
@@ -40,6 +42,8 @@ final class StructuralPhysicsEngine {
         states.removeAll()
         initialPositions.removeAll()
         blockSizes.removeAll()
+        staticBlockIDs.removeAll()
+        pendingShatterIDs.removeAll()
         chainPendulumLengths.removeAll()
         chainCountsPerBlock.removeAll()
 
@@ -73,6 +77,9 @@ final class StructuralPhysicsEngine {
             states[spec.id] = state
             initialPositions[spec.id] = spec.position
             blockSizes[spec.id] = spec.size
+            if spec.isStaticAnchor {
+                staticBlockIDs.insert(spec.id)
+            }
         }
 
         // Compute initial resting overburden stress immediately so the castle shows static load on frame 0
@@ -123,13 +130,49 @@ final class StructuralPhysicsEngine {
 
         recomputeDerivedMetrics(&state)
 
-        // Accumulate structural cracking/fracture when von Mises stress exceeds failure stress
-        if state.vonMisesStressMPa > state.material.failureStressMPa {
-            let excessRatio = (state.vonMisesStressMPa - state.material.failureStressMPa) / state.material.failureStressMPa
-            state.damageFraction = min(1.0, state.damageFraction + min(0.45, excessRatio * 0.35))
+        // Cumulative fracture / fatigue damage driven by von Mises stress ratio and material brittleness.
+        // Repeated cannonball hits weaken tough stone/timber progressively, while very brittle bricks
+        // shatter in 1–2 solid impacts. Static bedrock/crane anchors do not shatter.
+        if !staticBlockIDs.contains(event.blockID) && !state.isShattered {
+            let ratio = state.vonMisesStressMPa / max(0.5, state.material.failureStressMPa)
+            if ratio > 0.22 {
+                let brittlenessFactor = 0.28 + 1.35 * state.material.brittleness
+                let impactWeight = event.isProjectileImpact ? 1.0 : 0.35
+                let rawDamage = 0.30 * brittlenessFactor * pow(ratio, 1.45) * impactWeight
+
+                // Very brittle materials (brick) can shatter outright on an extreme direct hit;
+                // tougher/more ductile materials cap per-hit damage so repeated hits visibly crack them first.
+                let maxPerHit: Double
+                if state.material.brittleness >= 0.80 && ratio >= 2.2 {
+                    maxPerHit = 1.0
+                } else {
+                    maxPerHit = min(0.88, 0.32 + 0.55 * state.material.brittleness)
+                }
+
+                let deltaDamage = min(maxPerHit, rawDamage)
+                if deltaDamage > 0.03 {
+                    state.damageFraction = min(1.0, state.damageFraction + deltaDamage)
+                    if event.isProjectileImpact {
+                        state.hitCount += 1
+                    }
+                    if state.damageFraction >= 1.0 {
+                        state.isShattered = true
+                        state.isDisplaced = true
+                        pendingShatterIDs.append(event.blockID)
+                    }
+                }
+            }
         }
 
         states[event.blockID] = state
+    }
+
+    /// Returns and clears block IDs that crossed 100% fracture damage and must shatter into debris.
+    func consumePendingShatters() -> [String] {
+        guard !pendingShatterIDs.isEmpty else { return [] }
+        let ids = pendingShatterIDs
+        pendingShatterIDs.removeAll()
+        return ids
     }
 
     /// Advances structural stress, strain, overburden load distribution, friction forces, and chain tension.

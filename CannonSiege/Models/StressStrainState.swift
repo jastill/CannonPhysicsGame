@@ -101,8 +101,26 @@ struct BlockStressState: Sendable {
     /// Current speed (m/s)
     var speedMS: Double = 0.0
 
-    /// Accumulated structural fracture/damage (0.0 = intact, 1.0 = severely fractured)
+    /// Accumulated structural fracture/damage (0.0 = intact, 1.0 = shattered)
     var damageFraction: Double = 0.0
+
+    /// Number of significant projectile hits absorbed by this block
+    var hitCount: Int = 0
+
+    /// Whether the block has exceeded its fracture toughness and shattered into rubble
+    var isShattered: Bool = false
+
+    /// Remaining structural integrity percentage (100% -> 0%)
+    var integrityPercent: Int {
+        Int(round(max(0.0, 1.0 - damageFraction) * 100.0))
+    }
+
+    /// Visual cracking stage: 0 = intact, 1 = hairline cracks, 2 = deep structural fractures
+    var crackStage: Int {
+        if damageFraction >= 0.60 { return 2 }
+        if damageFraction >= 0.24 { return 1 }
+        return 0
+    }
 
     /// Whether the block has been knocked away from its initial resting position
     var isDisplaced: Bool = false

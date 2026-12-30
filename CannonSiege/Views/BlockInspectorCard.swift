@@ -28,15 +28,21 @@ struct BlockInspectorCard: View {
             Divider().background(.white.opacity(0.25))
 
             // Material & Physical Constants
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 statCol("Mass m", String(format: "%.0f kg", state.massKg))
                 statCol("Friction μ", String(format: "%.2f", state.material.frictionCoefficient))
                 statCol("Modulus E", String(format: "%.1f GPa", state.material.youngsModulusGPa))
-                statCol("Fail σ_ult", String(format: "%.1f MPa", state.material.failureStressMPa))
+                statCol("Brittleness", String(format: "%.0f%%", state.material.brittleness * 100.0))
             }
 
-            // Live Mechanics Readouts
+            // Live Mechanics & Fracture Integrity Readouts
             VStack(spacing: 5) {
+                progressRow(
+                    label: "Integrity (\(state.material.brittlenessLabel) • \(state.hitCount) hits)",
+                    valueText: state.isShattered ? "SHATTERED" : "\(state.integrityPercent)%",
+                    fraction: max(0.0, 1.0 - state.damageFraction),
+                    tint: state.damageFraction > 0.6 ? .red : (state.damageFraction > 0.25 ? .orange : .green)
+                )
                 progressRow(
                     label: "Von Mises Stress σᵥ = √(σ² + 3τ²)",
                     valueText: String(format: "%.2f MPa", state.vonMisesStressMPa),
