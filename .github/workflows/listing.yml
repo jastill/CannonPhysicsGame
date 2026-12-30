@@ -1,0 +1,68 @@
+# Updates the App Store listing from AppStore/: description, keywords, promotional text, subtitle,
+# URLs, What's New and screenshots. It never submits a version for review.
+#
+# Pull requests that change the listing get a preview in the run's summary. To publish, choose
+# "Run workflow" on the Actions tab, on main, with "apply". The version in project.yml has to exist
+# in App Store Connect first (see README.md).
+name: listing
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview shows the differences; apply publishes them to App Store Connect"
+        type: choice
+        options: [preview, apply]
+        default: preview
+  pull_request:
+    paths:
+      - "AppStore/**"
+      - ".github/scripts/**"
+      - ".github/workflows/listing.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listing-${{ github.ref }}
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUNDLE_ID: mobi.astill.games.cannonsiege
+      MODE: ${{ inputs.mode || 'preview' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the script
+        run: python3 -m unittest discover .github/scripts
+
+      - name: Check the files
+        run: python3 .github/scripts/app_store_listing.py check
+
+      - name: Only publish from main
+        if: env.MODE == 'apply' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Merge the listing to main first, then run this on main."
+          exit 1
+
+      - name: Compare with App Store Connect, and update it if asked
+        env:
+          API_KEY: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          if [[ -z "$API_KEY" || -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" ]]; then
+            if [[ "$MODE" == "apply" ]]; then
+              echo "::error::The APPSTORE_API_* secrets are not set. See README.md."
+              exit 1
+            fi
+            echo "::warning::The APPSTORE_API_* secrets are not set: only the files were checked."
+            exit 0
+          fi
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077; printf '%s\n' "$API_KEY" > "$ASC_KEY_PATH")
+          python3 .github/scripts/app_store_listing.py "$MODE"

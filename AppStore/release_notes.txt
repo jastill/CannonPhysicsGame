@@ -1,0 +1,7 @@
+New in 1.0.0: Initial release of CannonSiege.
+
+- Forward-looking 3D wheeled siege cannon with native touch-drag aiming, golden 3D impact target ring, and hold-to-charge oscillating FIRE power gauge
+- Real aerodynamic projectile physics with gravity, quadratic air drag, adjustable crosswind, and four cannonball types (Iron, Granite, Steel, Hollow)
+- Five medieval castles and forts held together by real gravity, friction, and articulated multi-link iron chains
+- Material brittleness and realistic fracture mechanics: brittle masonry cracks and shatters into tumbling rubble while fibrous oak timber splits and snaps cleanly in two
+- Built-in Structural Mechanics Lab with live Stress (σ) and Strain (ε) heatmaps, 3D force vectors, slow motion, and tap-to-inspect block physics telemetry

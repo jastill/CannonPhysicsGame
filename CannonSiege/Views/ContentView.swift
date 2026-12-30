@@ -60,11 +60,61 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             controller.initializeIfNeeded()
+            #if DEBUG
+            applyDebugScreenshotSceneIfRequested()
+            #endif
         }
         .sheet(isPresented: $showLevelPicker) {
             LevelPickerSheet(controller: controller)
         }
     }
+
+    #if DEBUG
+    private func applyDebugScreenshotSceneIfRequested() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let idx = args.firstIndex(of: "--screenshot-scene"), idx + 1 < args.count else { return }
+        let sceneID = args[idx + 1]
+        switch sceneID {
+        case "1":
+            controller.loadLevel(LevelDefinition.allLevels[0])
+            controller.setAim(pitch: 10.0, yaw: 0.0)
+            controller.setMuzzleSpeed(46.0)
+        case "2":
+            controller.loadLevel(LevelDefinition.allLevels[1])
+            controller.setVisualizationMode(.stressHeatmap)
+            controller.setShowForceVectors(true)
+            controller.setAim(pitch: 11.0, yaw: -4.0)
+            controller.setMuzzleSpeed(48.0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                controller.selectBlock(withID: "HangingGate")
+            }
+        case "3":
+            controller.loadLevel(LevelDefinition.allLevels[3])
+            controller.setVisualizationMode(.strainHeatmap)
+            controller.setShowForceVectors(false)
+            controller.setProjectileType(.hollowPractice)
+            controller.setAim(pitch: 15.0, yaw: -3.0)
+            controller.setMuzzleSpeed(50.0)
+            showLabDrawer = true
+        case "4":
+            controller.loadLevel(LevelDefinition.allLevels[2])
+            controller.setProjectileType(.heavyGranite)
+            controller.setAim(pitch: 9.0, yaw: 0.0)
+            controller.setMuzzleSpeed(54.0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                controller.fireCannon()
+            }
+        case "5":
+            controller.loadLevel(LevelDefinition.allLevels[4])
+            controller.setVisualizationMode(.stressHeatmap)
+            controller.setShowForceVectors(true)
+            controller.setCameraMode(.freeOrbit)
+            controller.orbitCamera(deltaYaw: 0.35, deltaPitch: 0.06)
+        default:
+            break
+        }
+    }
+    #endif
 
     private var gunnerReticle: some View {
         ZStack {
