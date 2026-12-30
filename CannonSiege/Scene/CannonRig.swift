@@ -267,34 +267,75 @@ final class CannonRig {
         }
         muzzleLightNode.runAction(fadeOut)
 
-        // Gunpowder smoke puff burst at muzzle
+        // Subtle, fast-clearing muzzle wisp ring (keeps forward sightline crystal clear)
         let smokeNode = SCNNode()
         smokeNode.position = muzzleMarkerNode.worldPosition
+
         let smoke = SCNParticleSystem()
-        smoke.birthRate = 220
-        smoke.emissionDuration = 0.14
+        smoke.particleImage = ProceduralTextures.shared.smokePuffTexture()
+        smoke.emitterShape = SCNTorus(ringRadius: 0.34, pipeRadius: 0.05)
+        smoke.birthLocation = .surface
+        smoke.birthRate = 70
+        smoke.emissionDuration = 0.08
         smoke.loops = false
-        smoke.particleLifeSpan = 1.35
-        smoke.particleLifeSpanVariation = 0.45
-        smoke.particleSize = 0.45
-        smoke.particleSizeVariation = 0.25
-        smoke.particleVelocity = 4.2
-        smoke.particleVelocityVariation = 2.0
-        smoke.spreadingAngle = 38
-        smoke.particleColor = UIColor(white: 0.86, alpha: 0.72)
-        smoke.particleColorVariation = SCNVector4(0.08, 0.08, 0.08, 0.15)
+        smoke.particleLifeSpan = 0.42
+        smoke.particleLifeSpanVariation = 0.12
+        smoke.particleSize = 0.18
+        smoke.particleSizeVariation = 0.07
+        smoke.particleVelocity = 2.4
+        smoke.particleVelocityVariation = 1.1
+        smoke.spreadingAngle = 75
+        // Buoyant upward & lateral drift immediately clears the center sightline
+        smoke.acceleration = SCNVector3(1.6, 4.4, 0.0)
+        smoke.particleColor = UIColor(white: 0.90, alpha: 0.28)
+        smoke.particleColorVariation = SCNVector4(0.05, 0.05, 0.05, 0.06)
         smoke.emittingDirection = SCNVector3(
-            Float(sin(yawDegrees * .pi / 180.0)),
-            Float(sin(pitchDegrees * .pi / 180.0)) + 0.15,
-            Float(-cos(yawDegrees * .pi / 180.0))
+            Float(sin(yawDegrees * .pi / 180.0)) * 0.4,
+            0.85,
+            Float(-cos(yawDegrees * .pi / 180.0)) * 0.4
         )
         smoke.isLightingEnabled = false
         smoke.blendMode = .alpha
+
+        let fadeAnim = CAKeyframeAnimation()
+        fadeAnim.values = [0.30, 0.18, 0.0]
+        fadeAnim.keyTimes = [0.0, 0.45, 1.0]
+        let sizeAnim = CAKeyframeAnimation()
+        sizeAnim.values = [0.7, 1.25, 1.65]
+        sizeAnim.keyTimes = [0.0, 0.5, 1.0]
+        smoke.propertyControllers = [
+            .opacity: SCNParticlePropertyController(animation: fadeAnim),
+            .size: SCNParticlePropertyController(animation: sizeAnim)
+        ]
+
+        // Brief crisp muzzle sparks for punchy feedback without obscuring target
+        let sparks = SCNParticleSystem()
+        sparks.particleImage = ProceduralTextures.shared.smokePuffTexture()
+        sparks.birthRate = 95
+        sparks.emissionDuration = 0.06
+        sparks.loops = false
+        sparks.particleLifeSpan = 0.18
+        sparks.particleLifeSpanVariation = 0.06
+        sparks.particleSize = 0.055
+        sparks.particleVelocity = 6.5
+        sparks.particleVelocityVariation = 2.5
+        sparks.spreadingAngle = 55
+        sparks.acceleration = SCNVector3(0, -6.0, 0)
+        sparks.particleColor = UIColor(red: 1.0, green: 0.78, blue: 0.28, alpha: 0.92)
+        sparks.emittingDirection = SCNVector3(
+            Float(sin(yawDegrees * .pi / 180.0)),
+            Float(sin(pitchDegrees * .pi / 180.0)) + 0.1,
+            Float(-cos(yawDegrees * .pi / 180.0))
+        )
+        sparks.isLightingEnabled = false
+        sparks.blendMode = .additive
+
         smokeNode.addParticleSystem(smoke)
+        smokeNode.addParticleSystem(sparks)
         scene.rootNode.addChildNode(smokeNode)
 
         smokeNode.runAction(SCNAction.sequence([
-            SCNAction.wait(duration: 2.2),
+            SCNAction.wait(duration: 0.8),
             SCNAction.removeFromParentNode()
         ]))
     }
