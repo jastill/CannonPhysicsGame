@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Unit Tests (iOS Simulator)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 25
 
     steps:
@@ -97,7 +97,7 @@ jobs:
 
   project-sanity:
     name: Verify Device Build & SwiftLint
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
 
     steps:
