@@ -38,7 +38,8 @@ Select any iOS 17+ Simulator or physical iPhone/iPad in Xcode and press **Run (`
 
 ## Documentation
 
-- [Physics & Structural Mechanics Model](docs/PHYSICS_MODEL.md) — Equations for RK4 drag ballistics, von Mises stress, Hooke's law strain, friction, and chain pendulum tension.
-- [CI/CD Pipelines & Release Guide](docs/CI_CD.md) — GitHub Actions workflows, automated Simulator testing, and release packaging.
-- [Contributing Guide](CONTRIBUTING.md) — Local setup, adding new castles/forts, and PR checklist.
-- [Security Policy](SECURITY.md)
+- [Physics & Structural Mechanics Model](docs/PHYSICS_MODEL.md) — Equations for RK4 drag ballistics, von Mises stress, Hooke's law strain, friction, brittleness, and chain pendulum tension.
+- [TestFlight & App Store Connect Deployment Guide](docs/TESTFLIGHT_APPSTORE_SETUP.md) — Step-by-step Xcode Organizer, GitHub Actions, and CLI upload instructions.
+- [App Store Connect Metadata Kit](AppStore/METADATA.md) — Ready-to-paste App Store listing, keywords, age rating, and beta review notes.
+- [CI/CD Pipelines & Release Guide](docs/CI_CD.md) — GitHub Actions workflows and automated Simulator testing.
+- [Support](docs/SUPPORT.md) · [Privacy Policy](docs/PRIVACY_POLICY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

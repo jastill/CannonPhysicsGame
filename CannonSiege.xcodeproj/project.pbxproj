@@ -21,9 +21,11 @@
 		6D357975270558CB703A2B0F /* SceneViewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7296EC5023AC80F68681EC /* SceneViewContainer.swift */; };
 		7CFEE5D1E302A1FAF9A59F24 /* StructureBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 032EF2639252345F78CA78B9 /* StructureBuilder.swift */; };
 		9127175715AA92C863EA22C1 /* LevelPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCEB4C8880ACAE15A364A7A /* LevelPickerSheet.swift */; };
+		B6340624DCBF93EB75EEB23E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 944DA31BA09CE592715C1AF2 /* PrivacyInfo.xcprivacy */; };
 		B991D531598A67114B7E5D17 /* BallisticsCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B1F192D61A6979C0796F97 /* BallisticsCalculator.swift */; };
 		C01053B15A0A3F407C971C0E /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC60A797EDC4C24B1975914 /* ContentView.swift */; };
 		EAEE028F439BD9CB6557D338 /* StructuralPhysicsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD6CD5138EB628C8D7135AE /* StructuralPhysicsEngine.swift */; };
+		EB9DD121ECD17E1B7FEB8184 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F454E9D332D569057A9428CF /* Assets.xcassets */; };
 		FA9B711F0B172F006748C049 /* StressStrainState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7C42B76D9B6A3D29CE94BC /* StressStrainState.swift */; };
 		FE321E1B1B2321A8A6CA79FF /* PhysicsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F490DA4B4C570CB34CF950CA /* PhysicsEngineTests.swift */; };
 /* End PBXBuildFile section */
@@ -56,8 +58,10 @@
 		7C20CF5EF588880C25AB14D8 /* ProceduralTextures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProceduralTextures.swift; sourceTree = "<group>"; };
 		8918D812CDCA282B110B8B3A /* ForceVectorOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForceVectorOverlay.swift; sourceTree = "<group>"; };
 		8CCCC51D167051D5CB2FB758 /* CannonSiegeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CannonSiegeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		944DA31BA09CE592715C1AF2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BDCEB4C8880ACAE15A364A7A /* LevelPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelPickerSheet.swift; sourceTree = "<group>"; };
 		C7B1F192D61A6979C0796F97 /* BallisticsCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallisticsCalculator.swift; sourceTree = "<group>"; };
+		F454E9D332D569057A9428CF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F490DA4B4C570CB34CF950CA /* PhysicsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicsEngineTests.swift; sourceTree = "<group>"; };
 		FFD6CD5138EB628C8D7135AE /* StructuralPhysicsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructuralPhysicsEngine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -78,10 +82,20 @@
 				1F8A8077FD611C00868ADEBB /* App */,
 				2F8D0A81AFF092C83EFD2B11 /* Models */,
 				BFEE4D9FC741485CCB902DD4 /* Physics */,
+				115BB6A16C01B43212E9B5F6 /* Resources */,
 				1437088593A1A65BE5AFC266 /* Scene */,
 				3B394D8AFD3FA1E3D2A3B1D5 /* Views */,
 			);
 			path = CannonSiege;
+			sourceTree = "<group>";
+		};
+		115BB6A16C01B43212E9B5F6 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F454E9D332D569057A9428CF /* Assets.xcassets */,
+				944DA31BA09CE592715C1AF2 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		1437088593A1A65BE5AFC266 /* Scene */ = {
@@ -180,6 +194,7 @@
 			buildConfigurationList = 157BF7A1F3456464845D4324 /* Build configuration list for PBXNativeTarget "CannonSiege" */;
 			buildPhases = (
 				4BD361C4B538F5FC2ABCC955 /* Sources */,
+				3E6F22CA14258B9CE94D67B3 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -201,8 +216,12 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					3C667D5AEF9594D6459C89B0 = {
+						DevelopmentTeam = "$(DEVELOPMENT_TEAM)";
+					};
 					79600A245E0B7D1376BC31E2 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = "$(DEVELOPMENT_TEAM)";
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -225,6 +244,18 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3E6F22CA14258B9CE94D67B3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EB9DD121ECD17E1B7FEB8184 /* Assets.xcassets in Resources */,
+				B6340624DCBF93EB75EEB23E /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4BD361C4B538F5FC2ABCC955 /* Sources */ = {
@@ -275,10 +306,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGNING_ALLOWED = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = CannonSiege;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.simulation-games";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -291,6 +326,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.cannonsiege.app;
 				PRODUCT_NAME = CannonSiege;
 				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -367,6 +403,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -435,6 +472,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "$(DEVELOPMENT_TEAM)";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -464,10 +502,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGNING_ALLOWED = NO;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = CannonSiege;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.simulation-games";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
