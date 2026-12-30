@@ -96,6 +96,8 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     @MainActor
     func initializeIfNeeded() {
         guard cannonRig == nil else { return }
+        scene.background.contents = ProceduralTextures.shared.skyGradientImage()
+        buildEnvironment()
         cannonRig = CannonRig()
         scene.rootNode.addChildNode(cannonRig.rootNode)
         scene.rootNode.addChildNode(forceOverlay.rootNode)
@@ -108,13 +110,6 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
         scene.physicsWorld.timeStep = PhysicsConstants.fixedTimeStep
         scene.physicsWorld.speed = 1.0
         scene.physicsWorld.contactDelegate = self
-
-        // Atmospheric sky background & subtle distance fog
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.scene.background.contents = ProceduralTextures.shared.skyGradientImage()
-            self.buildEnvironment()
-        }
 
         // Camera setup
         let camera = SCNCamera()
@@ -268,13 +263,15 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
         lastImpactPointByBlock.removeAll()
         simWindVelocity = level.defaultWindMS
         simSelectedBlockID = nil
+        // Scale Inspect Castle orbit distance smoothly so larger castles fit cleanly in view
+        simOrbitDistance = Float(24.0 + Double(level.id - 1) * 3.5)
         levelLoadTime = CACurrentMediaTime()
-        stateLock.unlock()
-
-        // Configure structural mechanics engine & build SceneKit blocks + chains
+        // Configure structural mechanics engine under lock before exposing new structure to physics thread
         structuralEngine.configure(for: level)
         let built = StructureBuilder.build(level: level, in: scene.physicsWorld)
         builtStructure = built
+        stateLock.unlock()
+
         scene.rootNode.addChildNode(built.rootNode)
 
         // Pre-allocate reusable heatmap materials per block
@@ -426,7 +423,7 @@ final class SiegeSceneController: NSObject, ObservableObject, @unchecked Sendabl
     @MainActor
     func zoomOrbitCamera(deltaDistance: Float) {
         stateLock.lock()
-        simOrbitDistance = max(10.0, min(48.0, simOrbitDistance + deltaDistance))
+        simOrbitDistance = max(12.0, min(62.0, simOrbitDistance + deltaDistance))
         stateLock.unlock()
     }
 
@@ -1217,11 +1214,16 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
         stateLock.unlock()
 
         // 2. Step structural stress/strain engine using live SceneKit presentation transforms
-        if let built = builtStructure {
+        stateLock.lock()
+        let activeBuilt = builtStructure
+        let loadAge = CACurrentMediaTime() - levelLoadTime
+        stateLock.unlock()
+
+        if let built = activeBuilt {
             var snapshots: [BlockKinematicSnapshot] = []
             snapshots.reserveCapacity(built.blockNodes.count)
 
-            let allowDisplacementTracking = (CACurrentMediaTime() - levelLoadTime) > 0.40
+            let allowDisplacementTracking = loadAge > 0.65
             for (id, node) in built.blockNodes {
                 guard let spec = built.blockSpecs[id] else { continue }
                 let rawPres = node.presentation.position
@@ -1421,11 +1423,11 @@ extension SiegeSceneController: SCNSceneRendererDelegate {
             }
 
         case .freeOrbit:
-            let center = SCNVector3(0, 4.8, -34.0)
+            let center = SCNVector3(0, 6.2, -34.0)
             let cx = center.x + orbitDistance * cos(orbitPitch) * sin(orbitYaw)
             let cy = center.y + orbitDistance * sin(orbitPitch)
             let cz = center.z + orbitDistance * cos(orbitPitch) * cos(orbitYaw)
-            targetPos = SCNVector3(cx, max(1.5, cy), cz)
+            targetPos = SCNVector3(cx, max(1.8, cy), cz)
             lookTarget = center
         }
 

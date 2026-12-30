@@ -257,4 +257,22 @@ final class PhysicsEngineTests: XCTestCase {
             }
         }
     }
+
+    func testLevelsScaleProgressivelyInSizeAndBlockCount() {
+        let levels = LevelDefinition.allLevels
+        XCTAssertEqual(levels.count, 5)
+        for i in 1..<levels.count {
+            XCTAssertGreaterThan(
+                levels[i].blocks.count,
+                levels[i - 1].blocks.count,
+                "Level \(levels[i].id) (\(levels[i].name)) should have more blocks than Level \(levels[i - 1].id)"
+            )
+            XCTAssertGreaterThanOrEqual(
+                levels[i].chains.count,
+                levels[i - 1].chains.count,
+                "Level \(levels[i].id) should have at least as many chained assemblies as Level \(levels[i - 1].id)"
+            )
+        }
+        XCTAssertGreaterThanOrEqual(levels.last!.blocks.count, 100, "Final Grand Siege Fortress should have 100+ blocks to demolish")
+    }
 }
