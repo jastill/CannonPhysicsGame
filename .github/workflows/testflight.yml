@@ -34,11 +34,6 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 35
 
-    env:
-      KEYCHAIN_PATH: ${{ runner.temp }}/app-signing.keychain-db
-      ASC_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
-      EXPORT_PLIST_PATH: ${{ runner.temp }}/ExportOptions.generated.plist
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -113,8 +108,9 @@ jobs:
           PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
           KEYCHAIN_PASS: ${{ secrets.KEYCHAIN_PASSWORD || 'ci-temp-keychain-pass' }}
         run: |
-          CERT_PATH="${{ runner.temp }}/distribution.p12"
-          PROFILE_PATH="${{ runner.temp }}/appstore.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/appstore.mobileprovision"
 
           echo -n "$CERT_B64" | base64 --decode > "$CERT_PATH"
           echo -n "$PROFILE_B64" | base64 --decode > "$PROFILE_PATH"
@@ -128,7 +124,7 @@ jobs:
           security list-keychain -d user -s "$KEYCHAIN_PATH"
 
           # Extract profile UUID & Name and install into Xcode profiles directory
-          PROFILE_PLIST="${{ runner.temp }}/profile.plist"
+          PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
           security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_PLIST")
           PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_PLIST")
@@ -152,7 +148,7 @@ jobs:
               text = f.read()
           for k in ["APPLE_TEAM_ID", "APP_BUNDLE_ID", "PROVISIONING_PROFILE_NAME"]:
               text = text.replace("${" + k + "}", os.environ[k])
-          with open(os.environ["EXPORT_PLIST_PATH"], "w") as f:
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.generated.plist"), "w") as f:
               f.write(text)
           PY
 
@@ -178,7 +174,7 @@ jobs:
           xcodebuild -exportArchive \
             -archivePath build/CannonSiege.xcarchive \
             -exportPath build/export \
-            -exportOptionsPlist "$EXPORT_PLIST_PATH"
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.generated.plist"
 
       - name: Validate & Upload IPA to TestFlight / App Store Connect
         if: inputs.skip_upload != true
@@ -228,5 +224,5 @@ jobs:
       - name: Clean up temporary signing credentials
         if: always()
         run: |
-          security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
-          rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/MobileDevice/Provisioning Profiles" "${{ runner.temp }}/distribution.p12" "${{ runner.temp }}/appstore.mobileprovision"
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$HOME/Library/MobileDevice/Provisioning Profiles" "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/appstore.mobileprovision"
