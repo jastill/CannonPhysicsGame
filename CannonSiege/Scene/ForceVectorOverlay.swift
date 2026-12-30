@@ -16,7 +16,7 @@ final class ForceVectorOverlay {
 
     private var slots: [ArrowSlot] = []
     private var usedCount: Int = 0
-    private let maxArrows: Int = 90
+    private let maxArrows: Int = 160
 
     enum VectorKind {
         case gravity
