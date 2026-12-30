@@ -9,13 +9,12 @@ set -euo pipefail
 #   ASC_API_KEY_PATH=/path/to/AuthKey_YYYYYYYYYY.p8 \
 #   ./scripts/upload_testflight.sh 1.0.0 1
 
+APPLE_TEAM_ID="${APPLE_TEAM_ID:-UV3Y7CGZ92}"
 VERSION="${1:-1.0.0}"
 BUILD_NUMBER="${2:-1}"
 BUNDLE_ID="${APP_BUNDLE_ID:-mobi.astill.games.cannonsiege}"
 ARCHIVE_PATH="build/CannonSiege.xcarchive"
 EXPORT_PATH="build/export"
-
-: "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID to your 10-character Apple Developer Team ID}"
 
 echo "==> Generating Xcode project via XcodeGen..."
 xcodegen generate
