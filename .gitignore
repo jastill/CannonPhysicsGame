@@ -36,3 +36,5 @@ Carthage/Build/
 # Temporary files
 *.swp
 *~
+__pycache__/
+*.pyc
