@@ -5,7 +5,9 @@ Everything in this repository is pre-configured for **TestFlight** beta testing 
 - `CannonSiege/Resources/PrivacyInfo.xcprivacy` (Apple Privacy Manifest)
 - `ITSAppUsesNonExemptEncryption = NO` in `project.yml` (skips manual TestFlight export compliance prompt)
 - `ExportOptions.plist` + `.github/workflows/testflight.yml` + `scripts/upload_testflight.sh`
-- `AppStore/METADATA.md`, `docs/PRIVACY_POLICY.md`, and `docs/SUPPORT.md`
+- `docs/app-store.md` + GitHub Pages hosted directly from `main` `/docs` (matching `BasementVirtualRowing`):
+  - Support & Marketing URL: `https://jastill.github.io/CannonPhysicsGame/` (`docs/index.html`)
+  - Privacy Policy URL: `https://jastill.github.io/CannonPhysicsGame/privacy.html` (`docs/privacy.html`)
 
 ---
 
